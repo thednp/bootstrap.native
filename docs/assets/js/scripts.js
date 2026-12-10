@@ -199,9 +199,6 @@ const tooltipTemplateExample = new BSN.Tooltip('#tooltipTemplateExample', {
     '<div class="tooltip custom-class" role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>',
   position: 'top',
   container: '#tooltipExamples',
-  sanitizeFn: function (dirty) {
-    return DOMPurify.sanitize(dirty);
-  },
 });
 
 // Tooltip HTMLElement as title option
@@ -228,9 +225,6 @@ const popover2 = new BSN.Popover('.popover-via-template', {
   title: someTitleFromOtherCode,
   content: someContentFromOuterSpace,
   template: samplePopoverTemplate,
-  sanitizeFn: function (dirty) {
-    return DOMPurify.sanitize(dirty);
-  },
 });
 
 const popoverEvents = document.getElementById('popoverWithEvents');

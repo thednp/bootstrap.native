@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import getMarkup from "./fixtures/getMarkup.ts";
 import Button from "../src/components/button.ts";
 
@@ -29,13 +29,10 @@ describe("Button Class Tests", () => {
 
   it("Init with incorrect selector - throws error", () => {
     try {
-      new Button('wombat');
+      new Button("wombat");
     } catch (error) {
       expect(error).to.be.instanceOf(Error);
-      expect(error).to.have.property(
-        "message",
-        `Button Error: "wombat" is not a valid selector.`,
-      );
+      expect(error).to.have.property("message", `Button Error: "wombat" is not a valid selector.`);
     }
     try {
       // @ts-expect-error - testing
@@ -54,17 +51,13 @@ describe("Button Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="button"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="button"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="button"]')!;
     const win = element.ownerDocument.defaultView || window;
     const instance = Button.init(element);
 
     expect(instance.element, "element").to.be.instanceOf(win.HTMLButtonElement);
     expect(instance.element, "element").to.equal(element);
-    expect(instance.element.className, "element.className").to.not.include(
-      "active",
-    );
+    expect(instance.element.className, "element.className").to.not.include("active");
     expect(instance.name, "name").to.eq("Button");
     expect(instance.isActive, "isActive").to.be.false;
     expect(instance.options, "options").to.be.empty;
@@ -92,9 +85,7 @@ describe("Button Class Tests", () => {
       timeout: 200,
     });
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="button"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="button"]')!;
     const instance = Button.init(element);
 
     element.click();
@@ -111,9 +102,7 @@ describe("Button Class Tests", () => {
       timeout: 200,
     });
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="button"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="button"]')!;
     element.setAttribute("disabled", "true");
     element.classList.add("disabled");
     const instance = Button.init(element);
@@ -138,9 +127,7 @@ describe("Button Class Tests", () => {
       timeout: 200,
     });
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="button"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="button"]')!;
     const instance = new Button(element);
 
     instance.dispose();

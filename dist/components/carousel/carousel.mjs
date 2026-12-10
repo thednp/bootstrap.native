@@ -1,45 +1,62 @@
-/*!
-* Bootstrap Native Carousel v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectAssign, ObjectKeys, Timer, addClass, closest, createCustomEvent, dispatchEvent, dragstartEvent, emulateTransitionEnd, getAttribute, getDocument, getElementTransitionDuration, getElementsByClassName, getInstance, hasClass, isElement, isElementInScrollRange, isRTL, isString, keyArrowLeft, keyArrowRight, keydownEvent, matches, mouseclickEvent, mouseenterEvent, mouseleaveEvent, normalizeOptions, passiveHandler, pointerdownEvent, pointermoveEvent, pointerupEvent, querySelector, querySelectorAll, reflow, removeClass, touchstartEvent } from "@thednp/shorty";
+import { Data, ObjectKeys, Timer, addClass, closest, createCustomEvent, dispatchEvent, dragstartEvent, emulateTransitionEnd, getAttribute, getDocument, getElementTransitionDuration, getElementsByClassName, getInstance, hasAttribute, hasClass, isElement, isElementInScrollRange, isRTL, isString, keyArrowLeft, keyArrowRight, keydownEvent, matches, mouseclickEvent, mouseenterEvent, mouseleaveEvent, normalizeOptions, passiveHandler, pointerdownEvent, pointermoveEvent, pointerupEvent, querySelector, querySelectorAll, reflow, removeClass, touchstartEvent } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#region src/strings/activeClass.ts
+// src/strings/activeClass.ts
 /**
 * Global namespace for most components active class.
 */
 const activeClass = "active";
-//#endregion
-//#region src/strings/dataBsTarget.ts
+// src/strings/dataBsTarget.ts
 /**
 * Global namespace for most components `target` option.
 */
 const dataBsTarget = "data-bs-target";
-//#endregion
-//#region src/strings/carouselString.ts
+// src/strings/carouselString.ts
 /** @type {string} */
 const carouselString = "carousel";
-//#endregion
-//#region src/strings/carouselComponent.ts
+// src/strings/carouselComponent.ts
 /** @type {string} */
 const carouselComponent = "Carousel";
-//#endregion
-//#region src/strings/dataBsParent.ts
+// src/strings/dataBsParent.ts
 /**
 * Global namespace for most components `parent` option.
 */
 const dataBsParent = "data-bs-parent";
-//#endregion
-//#region src/strings/dataBsContainer.ts
+// src/strings/dataBsContainer.ts
 /**
 * Global namespace for most components `container` option.
 */
 const dataBsContainer = "data-bs-container";
-//#endregion
-//#region src/util/getTargetElement.ts
+// src/util/isEmptyAnchor.ts
+/**
+* Checks if an *event.target* or its parent has an `href="#"` value.
+* We need to prevent jumping around onclick, don't we?
+*
+* @param element the target element
+* @returns the query result
+*/
+const isEmptyAnchor = (element) => {
+	const parentAnchor = closest(element, "A");
+	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
+};
+// src/util/getTargetElement.ts
+/**
+* Resolves a selector-ish attribute value to an element, returning `null`
+* for invalid selectors (e.g. `href="#"`) instead of throwing.
+*
+* @param element the trigger element
+* @param att the attribute name
+* @param doc owner document of the trigger
+* @returns the resolved element or `null`
+*/
+const resolveTarget = (element, att, doc) => {
+	const attValue = getAttribute(element, att);
+	if (!attValue || att === "href" && isEmptyAnchor(element)) return null;
+	try {
+		return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
+	} catch {
+		return null;
+	}
+};
 /**
 * Returns the `Element` that THIS one targets
 * via `data-bs-target`, `href`, `data-bs-parent` or `data-bs-container`.
@@ -55,14 +72,21 @@ const getTargetElement = (element) => {
 		"href"
 	];
 	const doc = getDocument(element);
-	return targetAttr.map((att) => {
-		const attValue = getAttribute(element, att);
-		if (attValue) return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
-		return null;
-	}).filter((x) => x)[0];
+	return targetAttr.map((att) => resolveTarget(element, att, doc)).filter((x) => x)[0];
 };
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/clearTimers.ts
+/**
+* Clears every timer registered for an element, keyed and unkeyed.
+* (`Timer.clear(element)` alone only clears the unkeyed slot.)
+*
+* @param element the element whose timers are cleared
+* @param keys timer keys registered via `Timer.set(element, cb, delay, key)`
+*/
+const clearTimers = (element, ...keys) => {
+	keys.forEach((key) => Timer.clear(element, key));
+	Timer.clear(element);
+};
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -71,11 +95,9 @@ const getTargetElement = (element) => {
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -118,8 +140,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/carousel.ts
+// src/components/carousel.ts
 const carouselSelector = `[data-bs-ride="${carouselString}"]`;
 const carouselItem = `${carouselString}-item`;
 const dataBsSlideTo = "data-bs-slide-to";
@@ -140,11 +161,16 @@ const getCarouselInstance = (element) => getInstance(element, carouselComponent)
 * A `Carousel` initialization callback.
 */
 const carouselInitCallback = (element) => new Carousel(element);
-let startX = 0;
-let currentX = 0;
-let endX = 0;
-const carouselSlideEvent = createCustomEvent(`slide.bs.${carouselString}`);
-const carouselSlidEvent = createCustomEvent(`slid.bs.${carouselString}`);
+/** Live carousel instances, for document-level pointer/keyboard routing. */
+const carouselInstances = /* @__PURE__ */ new Set();
+const formFieldRegex = /textarea|input|select/i;
+/** Minimum horizontal pointer travel (px) that counts as a swipe. */
+const swipeThresholdPx = 120;
+/** Returns a fresh `slide.bs.carousel` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const carouselSlideEvent = (props) => createCustomEvent(`slide.bs.${carouselString}`, props);
+/** Returns a fresh `slid.bs.carousel` event. */
+const carouselSlidEvent = (props) => createCustomEvent(`slid.bs.${carouselString}`, props);
 /**
 * The `transitionend` event listener of the `Carousel`.
 *
@@ -161,7 +187,12 @@ const carouselTransitionEndHandler = (self) => {
 		removeClass(slides[index], `${carouselItem}-${directionClass}`);
 		removeClass(slides[activeItem], activeClass);
 		removeClass(slides[activeItem], `${carouselItem}-${directionClass}`);
-		dispatchEvent(element, carouselSlidEvent);
+		dispatchEvent(element, carouselSlidEvent({
+			relatedTarget: slides[index],
+			from: activeItem,
+			to: index,
+			direction
+		}));
 		Timer.clear(element, dataBsSlide);
 		if (self.cycle && !getDocument(element).hidden && options.interval && !self.isPaused) self.cycle();
 	}
@@ -217,9 +248,9 @@ function carouselControlsHandler(e) {
 * @param e the `Event` object
 */
 const carouselKeyHandler = ({ code, target }) => {
-	const [element] = [...querySelectorAll(carouselSelector, getDocument(target))].filter((x) => isElementInScrollRange(x));
-	const self = getCarouselInstance(element);
-	if (!self || self.isAnimating || /textarea|input|select/i.test(target.nodeName)) return;
+	const self = [...carouselInstances].find((i) => i.element.isConnected && isElementInScrollRange(i.element) && getCarouselInstance(i.element) === i);
+	if (!self || self.isAnimating || formFieldRegex.test(target.nodeName)) return;
+	const { element } = self;
 	const RTL = isRTL(element);
 	const arrowKeyNext = !RTL ? keyArrowRight : keyArrowLeft;
 	if (code === (!RTL ? keyArrowLeft : keyArrowRight)) self.prev();
@@ -246,7 +277,9 @@ function carouselPointerDownHandler(e) {
 	if (!self || self.isAnimating || self.isTouch) return;
 	const { controls, indicator } = self;
 	if (![...controls, indicator].every((el) => el && (el === target || el.contains(target))) && this.contains(target)) {
-		startX = e.pageX;
+		e.preventDefault();
+		self.dragHadSelection = !!getDocument(this).getSelection()?.toString().length;
+		self.dragStartX = e.pageX;
 		self.isTouch = true;
 		toggleCarouselTouchHandlers(self, true);
 	}
@@ -257,7 +290,9 @@ function carouselPointerDownHandler(e) {
 * @param e
 */
 const carouselPointerMoveHandler = (e) => {
-	currentX = e.pageX;
+	carouselInstances.forEach((i) => {
+		if (i.isTouch) i.dragCurrentX = e.pageX;
+	});
 };
 /**
 * Handles the `pointerup` event for the `Carousel` element.
@@ -267,20 +302,21 @@ const carouselPointerMoveHandler = (e) => {
 const carouselPointerUpHandler = (e) => {
 	const { target } = e;
 	const doc = getDocument(target);
-	const self = [...querySelectorAll(carouselSelector, doc)].map((c) => getCarouselInstance(c)).find((i) => i.isTouch);
+	const self = [...carouselInstances].find((i) => i.isTouch);
 	if (!self) return;
-	const { element, index } = self;
+	const { element, index, dragStartX, dragCurrentX } = self;
 	const RTL = isRTL(element);
-	endX = e.pageX;
+	self.dragEndX = e.pageX;
 	self.isTouch = false;
 	toggleCarouselTouchHandlers(self);
-	if (!doc.getSelection()?.toString().length && element.contains(target) && Math.abs(startX - endX) > 120) {
-		if (currentX < startX) self.to(index + (RTL ? -1 : 1));
-		else if (currentX > startX) self.to(index + (RTL ? 1 : -1));
+	if (element.contains(target) && Math.abs(dragStartX - self.dragEndX) > swipeThresholdPx && !self.dragHadSelection) {
+		doc.getSelection()?.removeAllRanges();
+		if (dragCurrentX < dragStartX) self.to(index + (RTL ? -1 : 1));
+		else if (dragCurrentX > dragStartX) self.to(index + (RTL ? 1 : -1));
 	}
-	startX = 0;
-	currentX = 0;
-	endX = 0;
+	self.dragStartX = 0;
+	self.dragCurrentX = 0;
+	self.dragEndX = 0;
 };
 /**
 * Sets active indicator for the `Carousel` instance.
@@ -330,6 +366,14 @@ var Carousel = class extends BaseComponent {
 		const { element } = this;
 		this.direction = isRTL(element) ? "right" : "left";
 		this.isTouch = false;
+		this.dragStartX = 0;
+		this.dragCurrentX = 0;
+		this.dragEndX = 0;
+		this.dragHadSelection = false;
+		carouselInstances.forEach((other) => {
+			if (other !== this && other.element === element) carouselInstances.delete(other);
+		});
+		carouselInstances.add(this);
 		this.slides = getElementsByClassName(carouselItem, element);
 		const { slides } = this;
 		if (slides.length < 2) return;
@@ -427,10 +471,10 @@ var Carousel = class extends BaseComponent {
 			to: next,
 			direction
 		};
-		ObjectAssign(carouselSlideEvent, eventProperties);
-		ObjectAssign(carouselSlidEvent, eventProperties);
-		dispatchEvent(element, carouselSlideEvent);
-		if (carouselSlideEvent.defaultPrevented) return;
+		const slideEvent = carouselSlideEvent(eventProperties);
+		const slidEvent = carouselSlidEvent(eventProperties);
+		dispatchEvent(element, slideEvent);
+		if (slideEvent.defaultPrevented) return;
 		this.index = next;
 		activateCarouselIndicator(this, next);
 		if (getElementTransitionDuration(slides[next]) && hasClass(element, "slide")) Timer.set(element, () => {
@@ -446,7 +490,7 @@ var Carousel = class extends BaseComponent {
 			Timer.set(element, () => {
 				Timer.clear(element, dataBsSlide);
 				if (element && options.interval && !this.isPaused) this.cycle();
-				dispatchEvent(element, carouselSlidEvent);
+				dispatchEvent(element, slidEvent);
 			}, 0, dataBsSlide);
 		}
 	}
@@ -459,6 +503,7 @@ var Carousel = class extends BaseComponent {
 		const { element, options, slides, controls, indicators } = this;
 		const { touch, pause, interval, keyboard } = options;
 		const action = add ? addListener : removeListener;
+		if (!slides) return;
 		if (pause && interval) {
 			action(element, mouseenterEvent, carouselPauseHandler);
 			action(element, mouseleaveEvent, carouselResumeHandler);
@@ -468,21 +513,20 @@ var Carousel = class extends BaseComponent {
 			action(element, touchstartEvent, carouselDragHandler, { passive: false });
 			action(element, dragstartEvent, carouselDragHandler, { passive: false });
 		}
-		if (controls.length) controls.forEach((arrow) => {
+		if (controls?.length) controls.forEach((arrow) => {
 			action(arrow, mouseclickEvent, carouselControlsHandler);
 		});
-		if (indicators.length) indicators.forEach((indicator) => {
+		if (indicators?.length) indicators.forEach((indicator) => {
 			action(indicator, mouseclickEvent, carouselIndicatorHandler);
 		});
 		if (keyboard) action(getDocument(element), keydownEvent, carouselKeyHandler);
 	};
 	/** Remove `Carousel` component from target. */
 	dispose() {
-		const { isAnimating } = this;
-		const clone = {
-			...this,
-			isAnimating
-		};
+		const { element, isAnimating } = this;
+		carouselInstances.delete(this);
+		clearTimers(element, carouselString, dataBsSlide, pausedClass);
+		const clone = Object.assign({}, this, { isAnimating });
 		this._toggleEventListeners();
 		super.dispose();
 		if (clone.isAnimating) emulateTransitionEnd(clone.slides[clone.index], () => {
@@ -490,7 +534,6 @@ var Carousel = class extends BaseComponent {
 		});
 	}
 };
-//#endregion
 export { Carousel as default };
 
 //# sourceMappingURL=carousel.mjs.map

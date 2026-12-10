@@ -1,40 +1,28 @@
-/*!
-* Bootstrap Native ESM v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectAssign, ObjectKeys, Timer, addClass, ariaDescribedBy, ariaExpanded, ariaHidden, ariaModal, ariaPressed, ariaSelected, closest, createCustomEvent, createElement, dispatchEvent, dragstartEvent, emulateTransitionEnd, focus, focusEvent, focusinEvent, focusoutEvent, getAttribute, getBoundingClientRect, getDocument, getDocumentBody, getDocumentElement, getElementById, getElementStyle, getElementTransitionDuration, getElementsByClassName, getElementsByTagName, getInstance, getNodeScroll, getParentNode, getRectRelativeToOffsetParent, getUID, getWindow, hasAttribute, hasClass, isApple, isArray, isElement, isElementInScrollRange, isFunction, isHTMLElement, isNode, isNodeList, isRTL, isShadowRoot, isString, isTableElement, keyArrowDown, keyArrowLeft, keyArrowRight, keyArrowUp, keyEscape, keydownEvent, keyupEvent, matches, mouseclickEvent, mousedownEvent, mouseenterEvent, mousehoverEvent, mouseleaveEvent, noop, normalizeOptions, passiveHandler, pointerdownEvent, pointermoveEvent, pointerupEvent, querySelector, querySelectorAll, reflow, removeAttribute, removeClass, setAttribute, setElementStyle, toLowerCase, toggleFocusTrap, touchstartEvent } from "@thednp/shorty";
+import { Data, ObjectAssign, ObjectKeys, Timer, addClass, ariaDescribedBy, ariaExpanded, ariaHidden, ariaModal, ariaPressed, ariaSelected, closest, createCustomEvent, createElement, dispatchEvent, dragstartEvent, emulateTransitionEnd, focus, focusEvent, focusinEvent, focusoutEvent, getAttribute, getBoundingClientRect, getDocument, getDocumentBody, getDocumentElement, getElementById, getElementStyle, getElementTransitionDuration, getElementsByClassName, getElementsByTagName, getInstance, getNodeScroll, getParentNode, getRectRelativeToOffsetParent, getUID, getWindow, hasAttribute, hasClass, isApple, isArray, isElement, isElementInScrollRange, isFunction, isHTMLElement, isNode, isNodeList, isRTL, isShadowRoot, isString, isTableElement, isVisible, keyArrowDown, keyArrowLeft, keyArrowRight, keyArrowUp, keyEscape, keydownEvent, keyupEvent, matches, mouseclickEvent, mousedownEvent, mouseenterEvent, mousehoverEvent, mouseleaveEvent, noop, normalizeOptions, passiveHandler, pointerdownEvent, pointermoveEvent, pointerupEvent, querySelector, querySelectorAll, reflow, removeAttribute, removeClass, setAttribute, setElementStyle, toLowerCase, toggleClass, toggleFocusTrap, touchstartEvent } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
 import PositionObserver from "@thednp/position-observer";
-//#region src/strings/fadeClass.ts
+// src/strings/fadeClass.ts
 /**
 * Global namespace for most components `fade` class.
 */
 const fadeClass = "fade";
-//#endregion
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/dataBsDismiss.ts
+// src/strings/dataBsDismiss.ts
 /**
 * Global namespace for most components `dismiss` option.
 */
 const dataBsDismiss = "data-bs-dismiss";
-//#endregion
-//#region src/strings/alertString.ts
+// src/strings/alertString.ts
 /** @type {string} */
 const alertString = "alert";
-//#endregion
-//#region src/strings/alertComponent.ts
+// src/strings/alertComponent.ts
 /** @type {string} */
 const alertComponent = "Alert";
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -43,11 +31,9 @@ const alertComponent = "Alert";
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -90,8 +76,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/alert.ts
+// src/components/alert.ts
 const alertSelector = `.${alertString}`;
 const alertDismissSelector = `[${dataBsDismiss}="${alertString}"]`;
 /**
@@ -103,8 +88,11 @@ const getAlertInstance = (element) => getInstance(element, alertComponent);
 * An `Alert` initialization callback.
 */
 const alertInitCallback = (element) => new Alert(element);
-const closeAlertEvent = createCustomEvent(`close.bs.${alertString}`);
-const closedAlertEvent = createCustomEvent(`closed.bs.${alertString}`);
+/** Returns a fresh `close.bs.alert` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const closeAlertEvent = () => createCustomEvent(`close.bs.${alertString}`);
+/** Returns a fresh `closed.bs.alert` event. */
+const closedAlertEvent = () => createCustomEvent(`closed.bs.${alertString}`);
 /**
 * Alert `transitionend` callback.
 *
@@ -112,7 +100,7 @@ const closedAlertEvent = createCustomEvent(`closed.bs.${alertString}`);
 */
 const alertTransitionEnd = (self) => {
 	const { element } = self;
-	dispatchEvent(element, closedAlertEvent);
+	dispatchEvent(element, closedAlertEvent());
 	self._toggleEventListeners();
 	self.dispose();
 	element.remove();
@@ -141,8 +129,9 @@ var Alert = class extends BaseComponent {
 		const { element, dismiss } = this;
 		if (!element || !hasClass(element, "show")) return;
 		if (e && dismiss && isDisabled(dismiss)) return;
-		dispatchEvent(element, closeAlertEvent);
-		if (closeAlertEvent.defaultPrevented) return;
+		const closeEvent = closeAlertEvent();
+		dispatchEvent(element, closeEvent);
+		if (closeEvent.defaultPrevented) return;
 		removeClass(element, showClass);
 		if (hasClass(element, "fade")) emulateTransitionEnd(element, () => alertTransitionEnd(this));
 		else alertTransitionEnd(this);
@@ -157,34 +146,34 @@ var Alert = class extends BaseComponent {
 		const { dismiss, close } = this;
 		if (dismiss) action(dismiss, mouseclickEvent, close);
 	};
-	/** Remove the component from target element. */
+	/**
+	* Remove the component from target element.
+	* Note: unlike `close()` (which dismisses and removes the element),
+	* `dispose()` only detaches listeners and unregisters the instance;
+	* the element itself stays in the DOM.
+	*/
 	dispose() {
 		this._toggleEventListeners();
 		super.dispose();
 	}
 };
-//#endregion
-//#region src/strings/activeClass.ts
+// src/strings/activeClass.ts
 /**
 * Global namespace for most components active class.
 */
 const activeClass = "active";
-//#endregion
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/buttonString.ts
+// src/strings/buttonString.ts
 /** @type {string} */
 const buttonString = "button";
-//#endregion
-//#region src/strings/buttonComponent.ts
+// src/strings/buttonComponent.ts
 /** @type {string} */
 const buttonComponent = "Button";
-//#endregion
-//#region src/components/button.ts
+// src/components/button.ts
 const buttonSelector = `[${dataBsToggle}="${buttonString}"]`;
 /**
 * Static method which returns an existing `Button` instance associated
@@ -223,9 +212,9 @@ var Button = class extends BaseComponent {
 		if (e) e.preventDefault();
 		const { element, isActive } = this;
 		if (isDisabled(element)) return;
-		(isActive ? removeClass : addClass)(element, activeClass);
+		toggleClass(element, activeClass, !isActive);
 		setAttribute(element, ariaPressed, isActive ? "false" : "true");
-		this.isActive = hasClass(element, activeClass);
+		this.isActive = !isActive;
 	};
 	/**
 	* Toggles on/off the `click` event listener.
@@ -241,34 +230,58 @@ var Button = class extends BaseComponent {
 		super.dispose();
 	}
 };
-//#endregion
-//#region src/strings/dataBsTarget.ts
+// src/strings/dataBsTarget.ts
 /**
 * Global namespace for most components `target` option.
 */
 const dataBsTarget = "data-bs-target";
-//#endregion
-//#region src/strings/carouselString.ts
+// src/strings/carouselString.ts
 /** @type {string} */
 const carouselString = "carousel";
-//#endregion
-//#region src/strings/carouselComponent.ts
+// src/strings/carouselComponent.ts
 /** @type {string} */
 const carouselComponent = "Carousel";
-//#endregion
-//#region src/strings/dataBsParent.ts
+// src/strings/dataBsParent.ts
 /**
 * Global namespace for most components `parent` option.
 */
 const dataBsParent = "data-bs-parent";
-//#endregion
-//#region src/strings/dataBsContainer.ts
+// src/strings/dataBsContainer.ts
 /**
 * Global namespace for most components `container` option.
 */
 const dataBsContainer = "data-bs-container";
-//#endregion
-//#region src/util/getTargetElement.ts
+// src/util/isEmptyAnchor.ts
+/**
+* Checks if an *event.target* or its parent has an `href="#"` value.
+* We need to prevent jumping around onclick, don't we?
+*
+* @param element the target element
+* @returns the query result
+*/
+const isEmptyAnchor = (element) => {
+	const parentAnchor = closest(element, "A");
+	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
+};
+// src/util/getTargetElement.ts
+/**
+* Resolves a selector-ish attribute value to an element, returning `null`
+* for invalid selectors (e.g. `href="#"`) instead of throwing.
+*
+* @param element the trigger element
+* @param att the attribute name
+* @param doc owner document of the trigger
+* @returns the resolved element or `null`
+*/
+const resolveTarget = (element, att, doc) => {
+	const attValue = getAttribute(element, att);
+	if (!attValue || att === "href" && isEmptyAnchor(element)) return null;
+	try {
+		return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
+	} catch {
+		return null;
+	}
+};
 /**
 * Returns the `Element` that THIS one targets
 * via `data-bs-target`, `href`, `data-bs-parent` or `data-bs-container`.
@@ -284,14 +297,21 @@ const getTargetElement = (element) => {
 		"href"
 	];
 	const doc = getDocument(element);
-	return targetAttr.map((att) => {
-		const attValue = getAttribute(element, att);
-		if (attValue) return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
-		return null;
-	}).filter((x) => x)[0];
+	return targetAttr.map((att) => resolveTarget(element, att, doc)).filter((x) => x)[0];
 };
-//#endregion
-//#region src/components/carousel.ts
+// src/util/clearTimers.ts
+/**
+* Clears every timer registered for an element, keyed and unkeyed.
+* (`Timer.clear(element)` alone only clears the unkeyed slot.)
+*
+* @param element the element whose timers are cleared
+* @param keys timer keys registered via `Timer.set(element, cb, delay, key)`
+*/
+const clearTimers = (element, ...keys) => {
+	keys.forEach((key) => Timer.clear(element, key));
+	Timer.clear(element);
+};
+// src/components/carousel.ts
 const carouselSelector = `[data-bs-ride="${carouselString}"]`;
 const carouselItem = `${carouselString}-item`;
 const dataBsSlideTo = "data-bs-slide-to";
@@ -312,11 +332,16 @@ const getCarouselInstance = (element) => getInstance(element, carouselComponent)
 * A `Carousel` initialization callback.
 */
 const carouselInitCallback = (element) => new Carousel(element);
-let startX = 0;
-let currentX = 0;
-let endX = 0;
-const carouselSlideEvent = createCustomEvent(`slide.bs.${carouselString}`);
-const carouselSlidEvent = createCustomEvent(`slid.bs.${carouselString}`);
+/** Live carousel instances, for document-level pointer/keyboard routing. */
+const carouselInstances = /* @__PURE__ */ new Set();
+const formFieldRegex = /textarea|input|select/i;
+/** Minimum horizontal pointer travel (px) that counts as a swipe. */
+const swipeThresholdPx = 120;
+/** Returns a fresh `slide.bs.carousel` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const carouselSlideEvent = (props) => createCustomEvent(`slide.bs.${carouselString}`, props);
+/** Returns a fresh `slid.bs.carousel` event. */
+const carouselSlidEvent = (props) => createCustomEvent(`slid.bs.${carouselString}`, props);
 /**
 * The `transitionend` event listener of the `Carousel`.
 *
@@ -333,7 +358,12 @@ const carouselTransitionEndHandler = (self) => {
 		removeClass(slides[index], `${carouselItem}-${directionClass}`);
 		removeClass(slides[activeItem], activeClass);
 		removeClass(slides[activeItem], `${carouselItem}-${directionClass}`);
-		dispatchEvent(element, carouselSlidEvent);
+		dispatchEvent(element, carouselSlidEvent({
+			relatedTarget: slides[index],
+			from: activeItem,
+			to: index,
+			direction
+		}));
 		Timer.clear(element, dataBsSlide);
 		if (self.cycle && !getDocument(element).hidden && options.interval && !self.isPaused) self.cycle();
 	}
@@ -389,9 +419,9 @@ function carouselControlsHandler(e) {
 * @param e the `Event` object
 */
 const carouselKeyHandler = ({ code, target }) => {
-	const [element] = [...querySelectorAll(carouselSelector, getDocument(target))].filter((x) => isElementInScrollRange(x));
-	const self = getCarouselInstance(element);
-	if (!self || self.isAnimating || /textarea|input|select/i.test(target.nodeName)) return;
+	const self = [...carouselInstances].find((i) => i.element.isConnected && isElementInScrollRange(i.element) && getCarouselInstance(i.element) === i);
+	if (!self || self.isAnimating || formFieldRegex.test(target.nodeName)) return;
+	const { element } = self;
 	const RTL = isRTL(element);
 	const arrowKeyNext = !RTL ? keyArrowRight : keyArrowLeft;
 	if (code === (!RTL ? keyArrowLeft : keyArrowRight)) self.prev();
@@ -418,7 +448,9 @@ function carouselPointerDownHandler(e) {
 	if (!self || self.isAnimating || self.isTouch) return;
 	const { controls, indicator } = self;
 	if (![...controls, indicator].every((el) => el && (el === target || el.contains(target))) && this.contains(target)) {
-		startX = e.pageX;
+		e.preventDefault();
+		self.dragHadSelection = !!getDocument(this).getSelection()?.toString().length;
+		self.dragStartX = e.pageX;
 		self.isTouch = true;
 		toggleCarouselTouchHandlers(self, true);
 	}
@@ -429,7 +461,9 @@ function carouselPointerDownHandler(e) {
 * @param e
 */
 const carouselPointerMoveHandler = (e) => {
-	currentX = e.pageX;
+	carouselInstances.forEach((i) => {
+		if (i.isTouch) i.dragCurrentX = e.pageX;
+	});
 };
 /**
 * Handles the `pointerup` event for the `Carousel` element.
@@ -439,20 +473,21 @@ const carouselPointerMoveHandler = (e) => {
 const carouselPointerUpHandler = (e) => {
 	const { target } = e;
 	const doc = getDocument(target);
-	const self = [...querySelectorAll(carouselSelector, doc)].map((c) => getCarouselInstance(c)).find((i) => i.isTouch);
+	const self = [...carouselInstances].find((i) => i.isTouch);
 	if (!self) return;
-	const { element, index } = self;
+	const { element, index, dragStartX, dragCurrentX } = self;
 	const RTL = isRTL(element);
-	endX = e.pageX;
+	self.dragEndX = e.pageX;
 	self.isTouch = false;
 	toggleCarouselTouchHandlers(self);
-	if (!doc.getSelection()?.toString().length && element.contains(target) && Math.abs(startX - endX) > 120) {
-		if (currentX < startX) self.to(index + (RTL ? -1 : 1));
-		else if (currentX > startX) self.to(index + (RTL ? 1 : -1));
+	if (element.contains(target) && Math.abs(dragStartX - self.dragEndX) > swipeThresholdPx && !self.dragHadSelection) {
+		doc.getSelection()?.removeAllRanges();
+		if (dragCurrentX < dragStartX) self.to(index + (RTL ? -1 : 1));
+		else if (dragCurrentX > dragStartX) self.to(index + (RTL ? 1 : -1));
 	}
-	startX = 0;
-	currentX = 0;
-	endX = 0;
+	self.dragStartX = 0;
+	self.dragCurrentX = 0;
+	self.dragEndX = 0;
 };
 /**
 * Sets active indicator for the `Carousel` instance.
@@ -502,6 +537,14 @@ var Carousel = class extends BaseComponent {
 		const { element } = this;
 		this.direction = isRTL(element) ? "right" : "left";
 		this.isTouch = false;
+		this.dragStartX = 0;
+		this.dragCurrentX = 0;
+		this.dragEndX = 0;
+		this.dragHadSelection = false;
+		carouselInstances.forEach((other) => {
+			if (other !== this && other.element === element) carouselInstances.delete(other);
+		});
+		carouselInstances.add(this);
 		this.slides = getElementsByClassName(carouselItem, element);
 		const { slides } = this;
 		if (slides.length < 2) return;
@@ -599,10 +642,10 @@ var Carousel = class extends BaseComponent {
 			to: next,
 			direction
 		};
-		ObjectAssign(carouselSlideEvent, eventProperties);
-		ObjectAssign(carouselSlidEvent, eventProperties);
-		dispatchEvent(element, carouselSlideEvent);
-		if (carouselSlideEvent.defaultPrevented) return;
+		const slideEvent = carouselSlideEvent(eventProperties);
+		const slidEvent = carouselSlidEvent(eventProperties);
+		dispatchEvent(element, slideEvent);
+		if (slideEvent.defaultPrevented) return;
 		this.index = next;
 		activateCarouselIndicator(this, next);
 		if (getElementTransitionDuration(slides[next]) && hasClass(element, "slide")) Timer.set(element, () => {
@@ -618,7 +661,7 @@ var Carousel = class extends BaseComponent {
 			Timer.set(element, () => {
 				Timer.clear(element, dataBsSlide);
 				if (element && options.interval && !this.isPaused) this.cycle();
-				dispatchEvent(element, carouselSlidEvent);
+				dispatchEvent(element, slidEvent);
 			}, 0, dataBsSlide);
 		}
 	}
@@ -631,6 +674,7 @@ var Carousel = class extends BaseComponent {
 		const { element, options, slides, controls, indicators } = this;
 		const { touch, pause, interval, keyboard } = options;
 		const action = add ? addListener : removeListener;
+		if (!slides) return;
 		if (pause && interval) {
 			action(element, mouseenterEvent, carouselPauseHandler);
 			action(element, mouseleaveEvent, carouselResumeHandler);
@@ -640,21 +684,20 @@ var Carousel = class extends BaseComponent {
 			action(element, touchstartEvent, carouselDragHandler, { passive: false });
 			action(element, dragstartEvent, carouselDragHandler, { passive: false });
 		}
-		if (controls.length) controls.forEach((arrow) => {
+		if (controls?.length) controls.forEach((arrow) => {
 			action(arrow, mouseclickEvent, carouselControlsHandler);
 		});
-		if (indicators.length) indicators.forEach((indicator) => {
+		if (indicators?.length) indicators.forEach((indicator) => {
 			action(indicator, mouseclickEvent, carouselIndicatorHandler);
 		});
 		if (keyboard) action(getDocument(element), keydownEvent, carouselKeyHandler);
 	};
 	/** Remove `Carousel` component from target. */
 	dispose() {
-		const { isAnimating } = this;
-		const clone = {
-			...this,
-			isAnimating
-		};
+		const { element, isAnimating } = this;
+		carouselInstances.delete(this);
+		clearTimers(element, carouselString, dataBsSlide, pausedClass);
+		const clone = Object.assign({}, this, { isAnimating });
 		this._toggleEventListeners();
 		super.dispose();
 		if (clone.isAnimating) emulateTransitionEnd(clone.slides[clone.index], () => {
@@ -662,23 +705,45 @@ var Carousel = class extends BaseComponent {
 		});
 	}
 };
-//#endregion
-//#region src/strings/collapsingClass.ts
+// src/strings/collapsingClass.ts
 /**
 * Global namespace for most components `collapsing` class.
 * As used by `Collapse` / `Tab`.
 */
 const collapsingClass = "collapsing";
-//#endregion
-//#region src/strings/collapseString.ts
+// src/strings/collapseString.ts
 /** @type {string} */
 const collapseString = "collapse";
-//#endregion
-//#region src/strings/collapseComponent.ts
+// src/strings/collapseComponent.ts
 /** @type {string} */
 const collapseComponent = "Collapse";
-//#endregion
-//#region src/components/collapse.ts
+// src/util/getTriggers.ts
+/**
+* Returns all toggle triggers in the document that target the given element.
+*
+* @param element the component element
+* @param selector toggle selector for the component
+* @returns trigger elements pointing at `element`
+*/
+const getTriggers = (element, selector) => [...querySelectorAll(selector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+// src/util/safeQuery.ts
+/**
+* `querySelector` that returns `null` for invalid selector strings
+* instead of throwing a `SyntaxError` `DOMException` (e.g. an invalid
+* `data-bs-target` / `options.target` / `options.parent` value).
+*
+* @param selector the selector to resolve
+* @param parent optional parent node to search within
+* @returns the matched element or `null`
+*/
+const safeQuerySelector = (selector, parent) => {
+	try {
+		return querySelector(selector, parent);
+	} catch {
+		return null;
+	}
+};
+// src/components/collapse.ts
 const collapseSelector = `.${collapseString}`;
 const collapseToggleSelector = `[${dataBsToggle}="${collapseString}"]`;
 const collapseDefaults = { parent: null };
@@ -691,10 +756,15 @@ const getCollapseInstance = (element) => getInstance(element, collapseComponent)
 * A `Collapse` initialization callback.
 */
 const collapseInitCallback = (element) => new Collapse(element);
-const showCollapseEvent = createCustomEvent(`show.bs.${collapseString}`);
-const shownCollapseEvent = createCustomEvent(`shown.bs.${collapseString}`);
-const hideCollapseEvent = createCustomEvent(`hide.bs.${collapseString}`);
-const hiddenCollapseEvent = createCustomEvent(`hidden.bs.${collapseString}`);
+/** Returns a fresh `show.bs.collapse` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showCollapseEvent = () => createCustomEvent(`show.bs.${collapseString}`);
+/** Returns a fresh `shown.bs.collapse` event. */
+const shownCollapseEvent = () => createCustomEvent(`shown.bs.${collapseString}`);
+/** Returns a fresh `hide.bs.collapse` event. */
+const hideCollapseEvent = () => createCustomEvent(`hide.bs.${collapseString}`);
+/** Returns a fresh `hidden.bs.collapse` event. */
+const hiddenCollapseEvent = () => createCustomEvent(`hidden.bs.${collapseString}`);
 /**
 * Expand the designated `Element`.
 *
@@ -702,8 +772,9 @@ const hiddenCollapseEvent = createCustomEvent(`hidden.bs.${collapseString}`);
 */
 const expandCollapse = (self) => {
 	const { element, parent, triggers } = self;
-	dispatchEvent(element, showCollapseEvent);
-	if (!showCollapseEvent.defaultPrevented) {
+	const showEvent = showCollapseEvent();
+	dispatchEvent(element, showEvent);
+	if (!showEvent.defaultPrevented) {
 		Timer.set(element, noop, 17);
 		if (parent) Timer.set(parent, noop, 17);
 		addClass(element, collapsingClass);
@@ -717,7 +788,7 @@ const expandCollapse = (self) => {
 			addClass(element, collapseString);
 			addClass(element, showClass);
 			setElementStyle(element, { height: "" });
-			dispatchEvent(element, shownCollapseEvent);
+			dispatchEvent(element, shownCollapseEvent());
 		});
 	}
 };
@@ -728,8 +799,9 @@ const expandCollapse = (self) => {
 */
 const collapseContent = (self) => {
 	const { element, parent, triggers } = self;
-	dispatchEvent(element, hideCollapseEvent);
-	if (!hideCollapseEvent.defaultPrevented) {
+	const hideEvent = hideCollapseEvent();
+	dispatchEvent(element, hideEvent);
+	if (!hideEvent.defaultPrevented) {
 		Timer.set(element, noop, 17);
 		if (parent) Timer.set(parent, noop, 17);
 		setElementStyle(element, { height: `${element.scrollHeight}px` });
@@ -745,7 +817,7 @@ const collapseContent = (self) => {
 			removeClass(element, collapsingClass);
 			addClass(element, collapseString);
 			setElementStyle(element, { height: "" });
-			dispatchEvent(element, hiddenCollapseEvent);
+			dispatchEvent(element, hiddenCollapseEvent());
 		});
 	}
 };
@@ -777,8 +849,8 @@ var Collapse = class extends BaseComponent {
 		super(target, config);
 		const { element, options } = this;
 		const doc = getDocument(element);
-		this.triggers = [...querySelectorAll(collapseToggleSelector, doc)].filter((btn) => getTargetElement(btn) === element);
-		this.parent = isHTMLElement(options.parent) ? options.parent : isString(options.parent) ? getTargetElement(element) || querySelector(options.parent, doc) : null;
+		this.triggers = getTriggers(element, collapseToggleSelector);
+		this.parent = isHTMLElement(options.parent) ? options.parent : isString(options.parent) ? getTargetElement(element) || safeQuerySelector(options.parent, doc) : null;
 		this._toggleEventListeners(true);
 	}
 	/**
@@ -840,12 +912,14 @@ var Collapse = class extends BaseComponent {
 	};
 	/** Remove the `Collapse` component from the target `Element`. */
 	dispose() {
+		const { element, parent } = this;
 		this._toggleEventListeners();
+		clearTimers(element);
+		if (parent) clearTimers(parent);
 		super.dispose();
 	}
 };
-//#endregion
-//#region src/strings/dropdownClasses.ts
+// src/strings/dropdownClasses.ts
 /**
 * Global namespace for `Dropdown` types / classes.
 */
@@ -855,31 +929,15 @@ const dropdownMenuClasses = [
 	"dropstart",
 	"dropend"
 ];
-//#endregion
-//#region src/strings/dropdownComponent.ts
+// src/strings/dropdownComponent.ts
 /** @type {string} */
 const dropdownComponent = "Dropdown";
-//#endregion
-//#region src/strings/dropdownMenuClass.ts
+// src/strings/dropdownMenuClass.ts
 /**
 * Global namespace for `.dropdown-menu`.
 */
 const dropdownMenuClass = "dropdown-menu";
-//#endregion
-//#region src/util/isEmptyAnchor.ts
-/**
-* Checks if an *event.target* or its parent has an `href="#"` value.
-* We need to prevent jumping around onclick, don't we?
-*
-* @param element the target element
-* @returns the query result
-*/
-const isEmptyAnchor = (element) => {
-	const parentAnchor = closest(element, "A");
-	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
-};
-//#endregion
-//#region src/components/dropdown.ts
+// src/components/dropdown.ts
 const [dropdownString, dropupString, dropstartString, dropendString] = dropdownMenuClasses;
 const dropdownSelector = `[${dataBsToggle}="${dropdownString}"]`;
 /**
@@ -899,11 +957,17 @@ const dropdownDefaults = {
 	offset: 5,
 	display: "dynamic"
 };
-const showDropdownEvent = createCustomEvent(`show.bs.${dropdownString}`);
-const shownDropdownEvent = createCustomEvent(`shown.bs.${dropdownString}`);
-const hideDropdownEvent = createCustomEvent(`hide.bs.${dropdownString}`);
-const hiddenDropdownEvent = createCustomEvent(`hidden.bs.${dropdownString}`);
-const updatedDropdownEvent = createCustomEvent(`updated.bs.${dropdownString}`);
+/** Returns a fresh `show.bs.dropdown` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showDropdownEvent = (props) => createCustomEvent(`show.bs.${dropdownString}`, props);
+/** Returns a fresh `shown.bs.dropdown` event. */
+const shownDropdownEvent = (props) => createCustomEvent(`shown.bs.${dropdownString}`, props);
+/** Returns a fresh `hide.bs.dropdown` event. */
+const hideDropdownEvent = (props) => createCustomEvent(`hide.bs.${dropdownString}`, props);
+/** Returns a fresh `hidden.bs.dropdown` event. */
+const hiddenDropdownEvent = (props) => createCustomEvent(`hidden.bs.${dropdownString}`, props);
+/** Returns a fresh `updated.bs.dropdown` event. */
+const updatedDropdownEvent = (props) => createCustomEvent(`updated.bs.${dropdownString}`, props);
 /**
 * Apply specific style or class names to a `.dropdown-menu` to automatically
 * accomodate the layout and the page scroll.
@@ -916,16 +980,12 @@ const styleDropdown = (self) => {
 	if (getElementStyle(menu, "position") === "static") return;
 	const RTL = isRTL(element);
 	const menuEnd = hasClass(menu, dropdownMenuEndClass);
-	[
-		"margin",
-		"top",
-		"bottom",
-		"left",
-		"right"
-	].forEach((p) => {
-		const style = {};
-		style[p] = "";
-		setElementStyle(menu, style);
+	setElementStyle(menu, {
+		margin: "",
+		top: "",
+		bottom: "",
+		left: "",
+		right: ""
 	});
 	let positionClass = dropdownMenuClasses.find((c) => hasClass(parentElement, c)) || dropdownString;
 	const dropdownMargin = {
@@ -1037,7 +1097,7 @@ const styleDropdown = (self) => {
 	if (verticalClass.includes(positionClass) && menuEnd) {
 		if (menuEnd) setElementStyle(menu, dropdownPosition[!RTL && leftExceed || RTL && rightExceed ? "menuStart" : "menuEnd"]);
 	}
-	dispatchEvent(parentElement, updatedDropdownEvent);
+	dispatchEvent(parentElement, updatedDropdownEvent({ relatedTarget: element }));
 };
 /**
 * Returns an `Array` of focusable items in the given dropdown-menu.
@@ -1045,13 +1105,19 @@ const styleDropdown = (self) => {
 * @param menu the target menu
 * @returns all children of the dropdown menu
 */
+/** Per-menu item cache, invalidated on each `show()`. */
+const menuItemsCache = /* @__PURE__ */ new WeakMap();
 const getMenuItems = (menu) => {
-	return Array.from(menu.children).map((c) => {
+	const cached = menuItemsCache.get(menu);
+	if (cached) return cached;
+	const items = Array.from(menu.children).map((c) => {
 		if (c && menuFocusTags.includes(c.tagName)) return c;
 		const { firstElementChild } = c;
 		if (firstElementChild && menuFocusTags.includes(firstElementChild.tagName)) return firstElementChild;
 		return null;
 	}).filter((c) => c);
+	menuItemsCache.set(menu, items);
+	return items;
 };
 /**
 * Toggles on/off the listeners for the events that close the dropdown
@@ -1067,23 +1133,21 @@ const toggleDropdownDismiss = (self) => {
 	action(doc, focusEvent, dropdownDismissHandler);
 	action(doc, keydownEvent, dropdownPreventScroll);
 	action(doc, keyupEvent, dropdownKeyHandler);
-	if (options.display === "dynamic") if (self.open) self._observer.observe(menu);
-	else self._observer.disconnect();
+	if (options.display === "dynamic") {
+		if (self.open) self._observer.observe(menu);
+		else self._observer.disconnect();
+	}
 };
+/** The currently open dropdown instance (tracked in `show()`/`hide()`). */
+let openDropdown;
 /**
-* Returns the currently open `.dropdown` element.
+* Returns the currently open dropdown's toggle element, if any.
+* Tracked on the instance instead of scanning the document per input event.
 *
-* @param element target
+* @param _element unused, kept for existing call sites
 * @returns the query result
 */
-const getCurrentOpenDropdown = (element) => {
-	const currentParent = [
-		...dropdownMenuClasses,
-		"btn-group",
-		"input-group"
-	].map((c) => getElementsByClassName(`${c} ${showClass}`, getDocument(element))).find((x) => x.length);
-	if (currentParent && currentParent.length) return [...currentParent[0].children].find((x) => dropdownMenuClasses.some((c) => c === getAttribute(x, dataBsToggle)));
-};
+const getCurrentOpenDropdown = (_element) => openDropdown?.element;
 /**
 * Handles the `click` event for the `Dropdown` instance.
 *
@@ -1190,39 +1254,34 @@ var Dropdown = class extends BaseComponent {
 		const currentElement = getCurrentOpenDropdown(element);
 		const currentInstance = currentElement && getDropdownInstance(currentElement);
 		if (currentInstance) currentInstance.hide();
-		[
-			showDropdownEvent,
-			shownDropdownEvent,
-			updatedDropdownEvent
-		].forEach((e) => {
-			e.relatedTarget = element;
-		});
-		dispatchEvent(parentElement, showDropdownEvent);
-		if (showDropdownEvent.defaultPrevented) return;
+		const showEvent = showDropdownEvent({ relatedTarget: element });
+		dispatchEvent(parentElement, showEvent);
+		if (showEvent.defaultPrevented) return;
 		addClass(menu, showClass);
 		addClass(parentElement, showClass);
 		setAttribute(element, ariaExpanded, "true");
 		styleDropdown(this);
 		this.open = !open;
+		openDropdown = this;
+		menuItemsCache.delete(menu);
 		focus(element);
 		toggleDropdownDismiss(this);
-		dispatchEvent(parentElement, shownDropdownEvent);
+		dispatchEvent(parentElement, shownDropdownEvent({ relatedTarget: element }));
 	}
 	/** Hides the dropdown menu from the user. */
 	hide() {
 		const { element, open, menu, parentElement } = this;
 		if (!open) return;
-		[hideDropdownEvent, hiddenDropdownEvent].forEach((e) => {
-			e.relatedTarget = element;
-		});
-		dispatchEvent(parentElement, hideDropdownEvent);
-		if (hideDropdownEvent.defaultPrevented) return;
+		const hideEvent = hideDropdownEvent({ relatedTarget: element });
+		dispatchEvent(parentElement, hideEvent);
+		if (hideEvent.defaultPrevented) return;
 		removeClass(menu, showClass);
 		removeClass(parentElement, showClass);
 		setAttribute(element, ariaExpanded, "false");
 		this.open = !open;
+		if (openDropdown === this) openDropdown = void 0;
 		toggleDropdownDismiss(this);
-		dispatchEvent(parentElement, hiddenDropdownEvent);
+		dispatchEvent(parentElement, hiddenDropdownEvent({ relatedTarget: element }));
 	}
 	/**
 	* Toggles on/off the `click` event listener of the `Dropdown`.
@@ -1239,51 +1298,45 @@ var Dropdown = class extends BaseComponent {
 		super.dispose();
 	}
 };
-//#endregion
-//#region src/strings/modalString.ts
+// src/strings/modalString.ts
 /** @type {string} */
 const modalString = "modal";
-//#endregion
-//#region src/strings/modalComponent.ts
+// src/strings/modalComponent.ts
 /** @type {string} */
 const modalComponent = "Modal";
-//#endregion
-//#region src/strings/offcanvasComponent.ts
+// src/strings/offcanvasComponent.ts
 /** @type {string} */
 const offcanvasComponent = "Offcanvas";
-//#endregion
-//#region src/strings/fixedTopClass.ts
+// src/strings/fixedTopClass.ts
 /**
 * Global namespace for components `fixed-top` class.
 */
 const fixedTopClass = "fixed-top";
-//#endregion
-//#region src/strings/fixedBottomClass.ts
+// src/strings/fixedBottomClass.ts
 /**
 * Global namespace for components `fixed-bottom` class.
 */
 const fixedBottomClass = "fixed-bottom";
-//#endregion
-//#region src/strings/stickyTopClass.ts
+// src/strings/stickyTopClass.ts
 /**
 * Global namespace for components `sticky-top` class.
 */
 const stickyTopClass = "sticky-top";
-//#endregion
-//#region src/strings/positionStickyClass.ts
+// src/strings/positionStickyClass.ts
 /**
 * Global namespace for components `position-sticky` class.
 */
 const positionStickyClass = "position-sticky";
-//#endregion
-//#region src/util/scrollbar.ts
-const getFixedItems = (parent) => [
-	...getElementsByClassName(fixedTopClass, parent),
-	...getElementsByClassName(fixedBottomClass, parent),
-	...getElementsByClassName(stickyTopClass, parent),
-	...getElementsByClassName(positionStickyClass, parent),
-	...getElementsByClassName("is-fixed", parent)
-];
+// src/util/scrollbar.ts
+const fixedItemsSelector = [
+	fixedTopClass,
+	fixedBottomClass,
+	stickyTopClass,
+	positionStickyClass,
+	"is-fixed"
+].map((c) => `.${c}`).join(",");
+const stickyClasses = [stickyTopClass, positionStickyClass];
+const getFixedItems = (parent) => [...querySelectorAll(fixedItemsSelector, parent)];
 /**
 * Removes *padding* and *overflow* from the `<body>`
 * and all spacing from fixed items.
@@ -1322,11 +1375,12 @@ const measureScrollbar = (element) => {
 *
 * @param element the target modal/offcanvas
 * @param overflow body does overflow or not
+* @param scrollbarWidth pre-measured scrollbar width to skip a re-measure
 */
-const setScrollbar = (element, overflow) => {
+const setScrollbar = (element, overflow, scrollbarWidth) => {
 	const bd = getDocumentBody(element);
 	const bodyPad = parseInt(getElementStyle(bd, "paddingRight"), 10);
-	const sbWidth = getElementStyle(bd, "overflow") === "hidden" && bodyPad ? 0 : measureScrollbar(element);
+	const sbWidth = getElementStyle(bd, "overflow") === "hidden" && bodyPad ? 0 : scrollbarWidth ?? measureScrollbar(element);
 	const fixedItems = getFixedItems(bd);
 	if (!overflow) return;
 	setElementStyle(bd, {
@@ -1334,22 +1388,32 @@ const setScrollbar = (element, overflow) => {
 		paddingRight: `${bodyPad + sbWidth}px`
 	});
 	if (!fixedItems.length) return;
-	fixedItems.forEach((fixed) => {
-		const itemPadValue = getElementStyle(fixed, "paddingRight");
-		fixed.style.paddingRight = `${parseInt(itemPadValue, 10) + sbWidth}px`;
-		if (["sticky-top", "position-sticky"].some((c) => hasClass(fixed, c))) {
-			const itemMValue = getElementStyle(fixed, "marginRight");
-			fixed.style.marginRight = `${parseInt(itemMValue, 10) - sbWidth}px`;
-		}
+	fixedItems.map((fixed) => {
+		const isSticky = stickyClasses.some((c) => hasClass(fixed, c));
+		return {
+			fixed,
+			pad: parseInt(getElementStyle(fixed, "paddingRight"), 10) + sbWidth,
+			margin: isSticky ? parseInt(getElementStyle(fixed, "marginRight"), 10) - sbWidth : null
+		};
+	}).forEach(({ fixed, pad, margin }) => {
+		fixed.style.paddingRight = `${pad}px`;
+		if (margin !== null) fixed.style.marginRight = `${margin}px`;
 	});
 };
-//#endregion
-//#region src/strings/offcanvasString.ts
+// src/strings/offcanvasString.ts
 /** @type {string} */
 const offcanvasString = "offcanvas";
-//#endregion
-//#region src/util/popupContainer.ts
-const popupContainer = createElement({
+// src/util/createHTMLElement.ts
+/**
+* `createElement` asserting a non-undefined result. Centralizes the cast
+* shorty's `T | undefined` return otherwise forces at every call site.
+*
+* @param param tag name or attribute object
+* @returns the new element
+*/
+const createHTMLElement = (param) => createElement(param);
+// src/util/popupContainer.ts
+const popupContainer = createHTMLElement({
 	tagName: "div",
 	className: "popup-container"
 });
@@ -1374,14 +1438,15 @@ const hasPopup = (target, customContainer) => {
 	const lookup = isNode(customContainer) && customContainer.nodeName !== "BODY" ? customContainer : popupContainer;
 	return isNode(target) && lookup.contains(target);
 };
-//#endregion
-//#region src/util/backdrop.ts
+// src/util/backdrop.ts
 const backdropString = "backdrop";
 const modalBackdropClass = `${modalString}-${backdropString}`;
 const offcanvasBackdropClass = `${offcanvasString}-${backdropString}`;
 const modalActiveSelector = `.${modalString}.${showClass}`;
 const offcanvasActiveSelector = `.${offcanvasString}.${showClass}`;
-const overlay = createElement("div");
+const overlay = createHTMLElement("div");
+/** The element most recently opened with an overlay, if still open. */
+let currentOpenElement = null;
 /**
 * Returns the current active modal / offcancas element.
 *
@@ -1389,6 +1454,7 @@ const overlay = createElement("div");
 * @returns the requested element
 */
 const getCurrentOpen = (element) => {
+	if (currentOpenElement?.isConnected && hasClass(currentOpenElement, "show")) return currentOpenElement;
 	return querySelector(`${modalActiveSelector},${offcanvasActiveSelector}`, getDocument(element));
 };
 /**
@@ -1413,6 +1479,7 @@ const toggleOverlayType = (isModal) => {
 const appendOverlay = (element, hasFade, isModal) => {
 	toggleOverlayType(isModal);
 	appendPopup(overlay, getDocumentBody(element));
+	currentOpenElement = element;
 	if (hasFade) addClass(overlay, fadeClass);
 };
 /**
@@ -1442,17 +1509,9 @@ const removeOverlay = (element) => {
 		resetScrollbar(element);
 	}
 };
-//#endregion
-//#region src/util/isVisible.ts
-/**
-* @param element target
-* @returns the check result
-*/
-const isVisible = (element) => {
-	return isHTMLElement(element) && getElementStyle(element, "visibility") !== "hidden" && element.offsetParent !== null;
-};
-//#endregion
-//#region src/components/modal.ts
+// src/util/isVisible.ts
+var isVisible_default = isVisible;
+// src/components/modal.ts
 const modalSelector = `.${modalString}`;
 const modalToggleSelector = `[${dataBsToggle}="${modalString}"]`;
 const modalDismissSelector = `[${dataBsDismiss}="${modalString}"]`;
@@ -1470,10 +1529,19 @@ const getModalInstance = (element) => getInstance(element, modalComponent);
 * A `Modal` initialization callback.
 */
 const modalInitCallback = (element) => new Modal(element);
-const showModalEvent = createCustomEvent(`show.bs.${modalString}`);
-const shownModalEvent = createCustomEvent(`shown.bs.${modalString}`);
-const hideModalEvent = createCustomEvent(`hide.bs.${modalString}`);
-const hiddenModalEvent = createCustomEvent(`hidden.bs.${modalString}`);
+/** Returns a fresh `show.bs.modal` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showModalEvent = (props) => createCustomEvent(`show.bs.${modalString}`, props);
+/** Returns a fresh `shown.bs.modal` event. */
+const shownModalEvent = (props) => createCustomEvent(`shown.bs.${modalString}`, props);
+/** Returns a fresh `hide.bs.modal` event. */
+const hideModalEvent = (props) => createCustomEvent(`hide.bs.${modalString}`, props);
+/** Returns a fresh `hidden.bs.modal` event. */
+const hiddenModalEvent = (props) => createCustomEvent(`hidden.bs.${modalString}`, props);
+/** The related target of the last `show()` call, per instance. */
+const showRelatedTargets$1 = /* @__PURE__ */ new WeakMap();
+/** Timer key for the deferred `show()` (overlay delay). */
+const modalShowKey = "modalShow";
 /**
 * Applies special style for the `<body>` and fixed elements
 * when a modal instance is shown to the user.
@@ -1486,8 +1554,11 @@ const setModalScrollbar = (self) => {
 	const { clientHeight, scrollHeight } = getDocumentElement(element);
 	const { clientHeight: modalHeight, scrollHeight: modalScrollHeight } = element;
 	const modalOverflow = modalHeight !== modalScrollHeight;
-	if (!modalOverflow && scrollbarWidth) setElementStyle(element, { [!isRTL(element) ? "paddingRight" : "paddingLeft"]: `${scrollbarWidth}px` });
-	setScrollbar(element, modalOverflow || clientHeight !== scrollHeight);
+	if (!modalOverflow && scrollbarWidth) {
+		const padStyle = { [!isRTL(element) ? "paddingRight" : "paddingLeft"]: `${scrollbarWidth}px` };
+		setElementStyle(element, padStyle);
+	}
+	setScrollbar(element, modalOverflow || clientHeight !== scrollHeight, scrollbarWidth);
 };
 /**
 * Toggles on/off the listeners of events that close the modal.
@@ -1516,10 +1587,9 @@ const afterModalHide = (self) => {
 		display: ""
 	});
 	toggleModalDismiss(self);
-	const focusElement = showModalEvent.relatedTarget || triggers.find(isVisible);
+	const focusElement = showRelatedTargets$1.get(self) || triggers.find(isVisible_default);
 	if (focusElement) focus(focusElement);
-	hiddenModalEvent.relatedTarget = relatedTarget || void 0;
-	dispatchEvent(element, hiddenModalEvent);
+	dispatchEvent(element, hiddenModalEvent({ relatedTarget: relatedTarget || void 0 }));
 	toggleFocusTrap(element);
 };
 /**
@@ -1531,8 +1601,7 @@ const afterModalShow = (self) => {
 	const { element, relatedTarget } = self;
 	focus(element);
 	toggleModalDismiss(self, true);
-	shownModalEvent.relatedTarget = relatedTarget || void 0;
-	dispatchEvent(element, shownModalEvent);
+	dispatchEvent(element, shownModalEvent({ relatedTarget: relatedTarget || void 0 }));
 	toggleFocusTrap(element);
 };
 /**
@@ -1644,7 +1713,7 @@ var Modal = class extends BaseComponent {
 		const modalDialog = querySelector(`.${modalString}-dialog`, element);
 		if (!modalDialog) return;
 		this.modalDialog = modalDialog;
-		this.triggers = [...querySelectorAll(modalToggleSelector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+		this.triggers = getTriggers(element, modalToggleSelector);
 		this.isStatic = this.options.backdrop === "static";
 		this.hasFade = hasClass(element, fadeClass);
 		this.relatedTarget = null;
@@ -1674,9 +1743,10 @@ var Modal = class extends BaseComponent {
 		const { backdrop } = options;
 		let overlayDelay = 0;
 		if (hasClass(element, "show")) return;
-		showModalEvent.relatedTarget = relatedTarget || void 0;
-		dispatchEvent(element, showModalEvent);
-		if (showModalEvent.defaultPrevented) return;
+		const showEvent = showModalEvent({ relatedTarget: relatedTarget || void 0 });
+		showRelatedTargets$1.set(this, relatedTarget || void 0);
+		dispatchEvent(element, showEvent);
+		if (showEvent.defaultPrevented) return;
 		const currentOpen = getCurrentOpen(element);
 		if (currentOpen && currentOpen !== element) {
 			const that = getModalInstance(currentOpen) || getInstance(currentOpen, "Offcanvas");
@@ -1687,7 +1757,7 @@ var Modal = class extends BaseComponent {
 			else toggleOverlayType(true);
 			overlayDelay = getElementTransitionDuration(overlay);
 			showOverlay();
-			setTimeout(() => beforeModalShow(this), overlayDelay);
+			Timer.set(element, () => beforeModalShow(this), overlayDelay, modalShowKey);
 		} else {
 			beforeModalShow(this);
 			if (currentOpen && hasClass(overlay, "show")) hideOverlay();
@@ -1696,10 +1766,11 @@ var Modal = class extends BaseComponent {
 	/** Hide the modal from the user. */
 	hide() {
 		const { element, hasFade, relatedTarget } = this;
+		Timer.clear(element, modalShowKey);
 		if (!hasClass(element, "show")) return;
-		hideModalEvent.relatedTarget = relatedTarget || void 0;
-		dispatchEvent(element, hideModalEvent);
-		if (hideModalEvent.defaultPrevented) return;
+		const hideEvent = hideModalEvent({ relatedTarget: relatedTarget || void 0 });
+		dispatchEvent(element, hideEvent);
+		if (hideEvent.defaultPrevented) return;
 		removeClass(element, showClass);
 		setAttribute(element, ariaHidden, "true");
 		removeAttribute(element, ariaModal);
@@ -1720,23 +1791,27 @@ var Modal = class extends BaseComponent {
 	_toggleEventListeners = (add) => {
 		const action = add ? addListener : removeListener;
 		const { triggers } = this;
-		if (!triggers.length) return;
+		if (!triggers?.length) return;
 		triggers.forEach((btn) => {
 			action(btn, mouseclickEvent, modalClickHandler);
 		});
 	};
 	/** Removes the `Modal` component from target element. */
 	dispose() {
-		const { modalDialog, hasFade } = { ...this };
-		const callback = () => setTimeout(() => super.dispose(), 17);
+		const { element, modalDialog, hasFade } = this;
+		showRelatedTargets$1.delete(this);
+		Timer.clear(element, modalShowKey);
+		const callback = () => Timer.set(element, () => {
+			Timer.clear(element, modalShowKey);
+			super.dispose();
+		}, 17, modalShowKey);
 		this.hide();
 		this._toggleEventListeners();
 		if (hasFade) emulateTransitionEnd(modalDialog, callback);
 		else callback();
 	}
 };
-//#endregion
-//#region src/components/offcanvas.ts
+// src/components/offcanvas.ts
 const offcanvasSelector = `.${offcanvasString}`;
 const offcanvasToggleSelector = `[${dataBsToggle}="${offcanvasString}"]`;
 const offcanvasDismissSelector = `[${dataBsDismiss}="${offcanvasString}"]`;
@@ -1755,10 +1830,19 @@ const getOffcanvasInstance = (element) => getInstance(element, offcanvasComponen
 * An `Offcanvas` initialization callback.
 */
 const offcanvasInitCallback = (element) => new Offcanvas(element);
-const showOffcanvasEvent = createCustomEvent(`show.bs.${offcanvasString}`);
-const shownOffcanvasEvent = createCustomEvent(`shown.bs.${offcanvasString}`);
-const hideOffcanvasEvent = createCustomEvent(`hide.bs.${offcanvasString}`);
-const hiddenOffcanvasEvent = createCustomEvent(`hidden.bs.${offcanvasString}`);
+/** Returns a fresh `show.bs.offcanvas` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showOffcanvasEvent = (props) => createCustomEvent(`show.bs.${offcanvasString}`, props);
+/** Returns a fresh `shown.bs.offcanvas` event. */
+const shownOffcanvasEvent = (props) => createCustomEvent(`shown.bs.${offcanvasString}`, props);
+/** Returns a fresh `hide.bs.offcanvas` event. */
+const hideOffcanvasEvent = (props) => createCustomEvent(`hide.bs.${offcanvasString}`, props);
+/** Returns a fresh `hidden.bs.offcanvas` event. */
+const hiddenOffcanvasEvent = (props) => createCustomEvent(`hidden.bs.${offcanvasString}`, props);
+/** The related target of the last `show()` call, per instance. */
+const showRelatedTargets = /* @__PURE__ */ new WeakMap();
+/** Timer key for the deferred `show()` (overlay delay). */
+const offcanvasShowKey = "offcanvasShow";
 /**
 * Sets additional style for the `<body>` and other elements
 * when showing an offcanvas to the user.
@@ -1768,7 +1852,7 @@ const hiddenOffcanvasEvent = createCustomEvent(`hidden.bs.${offcanvasString}`);
 const setOffCanvasScrollbar = (self) => {
 	const { element } = self;
 	const { clientHeight, scrollHeight } = getDocumentElement(element);
-	setScrollbar(element, clientHeight !== scrollHeight);
+	setScrollbar(element, clientHeight !== scrollHeight, measureScrollbar(element));
 };
 /**
 * Toggles on/off the listeners of the events that close the offcanvas.
@@ -1836,14 +1920,13 @@ const offcanvasDismissHandler = (e) => {
 	const offCanvasDismiss = querySelector(offcanvasDismissSelector, element);
 	const self = getOffcanvasInstance(element);
 	if (!self) return;
-	const { options, triggers } = self;
+	const { options } = self;
 	const { backdrop } = options;
 	const trigger = closest(target, offcanvasToggleSelector);
 	const selection = getDocument(element).getSelection();
 	if (overlay.contains(target) && backdrop === "static") return;
-	const isOwnTrigger = triggers.includes(target);
 	const isOwnTarget = offCanvasDismiss?.contains(target) || false;
-	if (!(selection && selection.toString().length) && (!element.contains(target) && backdrop && (!trigger || isOwnTrigger) || isOwnTarget)) {
+	if (!(selection && selection.toString().length) && (!element.contains(target) && backdrop && !trigger || isOwnTarget)) {
 		self.relatedTarget = offCanvasDismiss && isOwnTarget ? offCanvasDismiss : void 0;
 		self.hide();
 	}
@@ -1875,7 +1958,7 @@ const showOffcanvasComplete = (self) => {
 	removeAttribute(element, ariaHidden);
 	setAttribute(element, ariaModal, "true");
 	setAttribute(element, "role", "dialog");
-	dispatchEvent(element, shownOffcanvasEvent);
+	dispatchEvent(element, shownOffcanvasEvent({ relatedTarget: self.relatedTarget }));
 	toggleOffCanvasDismiss(self, true);
 	focus(element);
 	toggleFocusTrap(element);
@@ -1891,10 +1974,10 @@ const hideOffcanvasComplete = (self) => {
 	removeAttribute(element, ariaModal);
 	removeAttribute(element, "role");
 	setElementStyle(element, { visibility: "" });
-	const visibleTrigger = showOffcanvasEvent.relatedTarget || triggers.find(isVisible);
+	const visibleTrigger = showRelatedTargets.get(self) || triggers.find(isVisible_default);
 	if (visibleTrigger) focus(visibleTrigger);
 	removeOverlay(element);
-	dispatchEvent(element, hiddenOffcanvasEvent);
+	dispatchEvent(element, hiddenOffcanvasEvent({ relatedTarget: self.relatedTarget }));
 	removeClass(element, offcanvasTogglingClass);
 	toggleFocusTrap(element);
 	if (!getCurrentOpen(element)) toggleOffCanvasDismiss(self);
@@ -1911,7 +1994,7 @@ var Offcanvas = class extends BaseComponent {
 	constructor(target, config) {
 		super(target, config);
 		const { element } = this;
-		this.triggers = [...querySelectorAll(offcanvasToggleSelector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+		this.triggers = getTriggers(element, offcanvasToggleSelector);
 		this.relatedTarget = void 0;
 		this._toggleEventListeners(true);
 	}
@@ -1937,10 +2020,10 @@ var Offcanvas = class extends BaseComponent {
 		const { element, options, relatedTarget } = this;
 		let overlayDelay = 0;
 		if (hasClass(element, "show")) return;
-		showOffcanvasEvent.relatedTarget = relatedTarget || void 0;
-		shownOffcanvasEvent.relatedTarget = relatedTarget || void 0;
-		dispatchEvent(element, showOffcanvasEvent);
-		if (showOffcanvasEvent.defaultPrevented) return;
+		const showEvent = showOffcanvasEvent({ relatedTarget: relatedTarget || void 0 });
+		showRelatedTargets.set(this, relatedTarget || void 0);
+		dispatchEvent(element, showEvent);
+		if (showEvent.defaultPrevented) return;
 		const currentOpen = getCurrentOpen(element);
 		if (currentOpen && currentOpen !== element) {
 			const that = getOffcanvasInstance(currentOpen) || getInstance(currentOpen, "Modal");
@@ -1951,7 +2034,7 @@ var Offcanvas = class extends BaseComponent {
 			else toggleOverlayType();
 			overlayDelay = getElementTransitionDuration(overlay);
 			showOverlay();
-			setTimeout(() => beforeOffcanvasShow(this), overlayDelay);
+			Timer.set(element, () => beforeOffcanvasShow(this), overlayDelay, offcanvasShowKey);
 		} else {
 			beforeOffcanvasShow(this);
 			if (currentOpen && hasClass(overlay, "show")) hideOverlay();
@@ -1960,11 +2043,11 @@ var Offcanvas = class extends BaseComponent {
 	/** Hides the offcanvas from the user. */
 	hide() {
 		const { element, relatedTarget } = this;
+		Timer.clear(element, offcanvasShowKey);
 		if (!hasClass(element, "show")) return;
-		hideOffcanvasEvent.relatedTarget = relatedTarget || void 0;
-		hiddenOffcanvasEvent.relatedTarget = relatedTarget || void 0;
-		dispatchEvent(element, hideOffcanvasEvent);
-		if (hideOffcanvasEvent.defaultPrevented) return;
+		const hideEvent = hideOffcanvasEvent({ relatedTarget: relatedTarget || void 0 });
+		dispatchEvent(element, hideEvent);
+		if (hideEvent.defaultPrevented) return;
 		addClass(element, offcanvasTogglingClass);
 		removeClass(element, showClass);
 		beforeOffcanvasHide(this);
@@ -1985,27 +2068,28 @@ var Offcanvas = class extends BaseComponent {
 	dispose() {
 		const { element } = this;
 		const isOpen = hasClass(element, showClass);
-		const callback = () => setTimeout(() => super.dispose(), 1);
+		showRelatedTargets.delete(this);
+		Timer.clear(element, offcanvasShowKey);
+		const callback = () => Timer.set(element, () => {
+			Timer.clear(element, offcanvasShowKey);
+			super.dispose();
+		}, 1, offcanvasShowKey);
 		this.hide();
 		this._toggleEventListeners();
 		if (isOpen) emulateTransitionEnd(element, callback);
 		else callback();
 	}
 };
-//#endregion
-//#region src/strings/popoverString.ts
+// src/strings/popoverString.ts
 /** @type {string} */
 const popoverString = "popover";
-//#endregion
-//#region src/strings/popoverComponent.ts
+// src/strings/popoverComponent.ts
 /** @type {string} */
 const popoverComponent = "Popover";
-//#endregion
-//#region src/strings/tooltipString.ts
+// src/strings/tooltipString.ts
 /** @type {string} */
 const tooltipString = "tooltip";
-//#endregion
-//#region src/util/getTipTemplate.ts
+// src/util/getTipTemplate.ts
 /**
 * Returns a template for Popover / Tooltip.
 *
@@ -2020,16 +2104,19 @@ const getTipTemplate = (tipType) => {
 	const body = `<div class="${bodyClass}"></div>`;
 	return `<div class="${tipType}" role="${tooltipString}">${header + arrow + body}</div>`;
 };
-//#endregion
-//#region src/util/tipClassPositions.ts
+// src/util/tipClassPositions.ts
 const tipClassPositions = {
 	top: "top",
 	bottom: "bottom",
 	left: "start",
 	right: "end"
 };
-//#endregion
-//#region src/util/styleTip.ts
+// src/util/styleTip.ts
+const tipClassesRegex = /\b(top|bottom|start|end)+/;
+const horizontals = ["left", "right"];
+const verticals = ["top", "bottom"];
+/** Last applied placement+position per instance, for change-gated dispatch. */
+const lastApplied = /* @__PURE__ */ new WeakMap();
 /**
 * Style popovers and tooltips.
 *
@@ -2037,7 +2124,6 @@ const tipClassPositions = {
 */
 const styleTip = (self) => {
 	requestAnimationFrame(() => {
-		const tipClasses = /\b(top|bottom|start|end)+/;
 		const { element, tooltip, container, offsetParent, options, arrow } = self;
 		if (!tooltip) return;
 		const RTL = isRTL(element);
@@ -2048,7 +2134,16 @@ const styleTip = (self) => {
 			right: "",
 			bottom: ""
 		});
+		setElementStyle(arrow, {
+			top: "",
+			left: "",
+			right: "",
+			bottom: ""
+		});
 		const { offsetWidth: tipWidth, offsetHeight: tipHeight } = tooltip;
+		const arrowWidth = arrow.offsetWidth || 0;
+		const arrowHeight = arrow.offsetHeight || 0;
+		const arrowAdjust = arrowWidth / 2;
 		const { clientWidth: htmlcw, clientHeight: htmlch, offsetWidth: htmlow } = getDocumentElement(element);
 		let { placement } = options;
 		const { clientWidth: parentCWidth, offsetWidth: parentOWidth } = container;
@@ -2061,12 +2156,6 @@ const styleTip = (self) => {
 			x: scrollLeft,
 			y: scrollTop
 		});
-		setElementStyle(arrow, {
-			top: "",
-			left: "",
-			right: "",
-			bottom: ""
-		});
 		let topPosition = 0;
 		let bottomPosition = "";
 		let leftPosition = 0;
@@ -2074,15 +2163,10 @@ const styleTip = (self) => {
 		let arrowTop = "";
 		let arrowLeft = "";
 		let arrowRight = "";
-		const arrowWidth = arrow.offsetWidth || 0;
-		const arrowHeight = arrow.offsetHeight || 0;
-		const arrowAdjust = arrowWidth / 2;
 		let topExceed = elemRectTop - tipHeight - arrowHeight < 0;
 		let bottomExceed = elemRectTop + tipHeight + elemHeight + arrowHeight >= htmlch;
 		let leftExceed = elemRectLeft - tipWidth - arrowWidth < leftBoundry;
 		let rightExceed = elemRectLeft + tipWidth + elemWidth + arrowWidth >= rightBoundry;
-		const horizontals = ["left", "right"];
-		const verticals = ["top", "bottom"];
 		topExceed = horizontals.includes(placement) ? elemRectTop + elemHeight / 2 - tipHeight / 2 - arrowHeight < 0 : topExceed;
 		bottomExceed = horizontals.includes(placement) ? elemRectTop + tipHeight / 2 + elemHeight / 2 + arrowHeight >= htmlch : bottomExceed;
 		leftExceed = verticals.includes(placement) ? elemRectLeft + elemWidth / 2 - tipWidth / 2 < leftBoundry : leftExceed;
@@ -2092,7 +2176,7 @@ const styleTip = (self) => {
 		placement = placement === "bottom" && bottomExceed ? "top" : placement;
 		placement = placement === "left" && leftExceed ? "right" : placement;
 		placement = placement === "right" && rightExceed ? "left" : placement;
-		if (!tooltip.className.includes(placement)) tooltip.className = tooltip.className.replace(tipClasses, tipClassPositions[placement]);
+		if (!tooltip.className.includes(placement)) tooltip.className = tooltip.className.replace(tipClassesRegex, tipClassPositions[placement]);
 		if (horizontals.includes(placement)) {
 			if (placement === "left") leftPosition = elemOffsetLeft - tipWidth - arrowWidth;
 			else leftPosition = elemOffsetLeft + elemWidth + arrowWidth;
@@ -2138,11 +2222,15 @@ const styleTip = (self) => {
 			if (arrowLeft !== "") arrow.style.left = `${arrowLeft}px`;
 			else if (arrowRight !== "") arrow.style.right = `${arrowRight}px`;
 		}
-		dispatchEvent(element, createCustomEvent(`updated.bs.${toLowerCase(self.name)}`));
+		const appliedKey = `${placement}|${topPosition}|${bottomPosition}|${leftPosition}|${rightPosition}`;
+		if (lastApplied.get(self) !== appliedKey) {
+			lastApplied.set(self, appliedKey);
+			const updatedTooltipEvent = createCustomEvent(`updated.bs.${toLowerCase(self.name)}`);
+			dispatchEvent(element, updatedTooltipEvent);
+		}
 	});
 };
-//#endregion
-//#region src/util/tooltipDefaults.ts
+// src/util/tooltipDefaults.ts
 const tooltipDefaults = {
 	template: getTipTemplate(tooltipString),
 	title: "",
@@ -2157,18 +2245,61 @@ const tooltipDefaults = {
 	dismissible: false,
 	btnClose: ""
 };
-//#endregion
-//#region src/strings/dataOriginalTitle.ts
+// src/strings/dataOriginalTitle.ts
 /**
 * Global namespace for `data-bs-title` attribute.
 */
 const dataOriginalTitle = "data-original-title";
-//#endregion
-//#region src/strings/tooltipComponent.ts
+// src/strings/tooltipComponent.ts
 /** @type {string} */
 const tooltipComponent = "Tooltip";
-//#endregion
-//#region src/util/setHtml.ts
+// src/util/sanitizeHtml.ts
+const dangerousTags = /* @__PURE__ */ new Set([
+	"script",
+	"iframe",
+	"object",
+	"embed",
+	"form",
+	"base",
+	"link",
+	"meta",
+	"style"
+]);
+const urlAttributes = /* @__PURE__ */ new Set([
+	"href",
+	"src",
+	"action",
+	"formaction",
+	"xlink:href",
+	"cite",
+	"background",
+	"poster"
+]);
+const dangerousUrl = /^\s*(javascript|vbscript|data\s*:\s*text\/html)/i;
+/**
+* Strips script-capable markup from parsed tooltip/popover content:
+* dangerous elements are removed, `on*` event-handler attributes are
+* dropped, and executable URL schemes are removed from URL attributes.
+* This is the default protection when no `sanitizeFn` option is supplied;
+* supply your own sanitizer (e.g. DOMPurify) for untrusted content.
+*
+* @param root the parsed fragment root to clean in place
+*/
+const sanitizeHtml = (root) => {
+	root.querySelectorAll("*").forEach((node) => {
+		const tag = node.nodeName.toLowerCase();
+		if (dangerousTags.has(tag)) {
+			node.remove();
+			return;
+		}
+		Array.from(node.attributes).forEach((attr) => {
+			const name = attr.name.toLowerCase();
+			const executableUrl = urlAttributes.has(name) && dangerousUrl.test(attr.value);
+			if (name.startsWith("on") || executableUrl) node.removeAttribute(attr.name);
+		});
+	});
+};
+// src/util/setHtml.ts
 /**
 * Append an existing `Element` to Popover / Tooltip component or HTML
 * markup string to be parsed & sanitized to be used as popover / tooltip content.
@@ -2180,14 +2311,13 @@ const tooltipComponent = "Tooltip";
 const setHtml = (element, content, sanitizeFn) => {
 	if (isString(content) && content.length) {
 		let dirty = content.trim();
-		if (isFunction(sanitizeFn)) dirty = sanitizeFn(dirty);
-		const tempDocument = new DOMParser().parseFromString(dirty, "text/html");
-		element.append(...[...tempDocument.body.childNodes]);
+		const tempDocument = new DOMParser().parseFromString(isFunction(sanitizeFn) ? sanitizeFn(dirty) : dirty, "text/html");
+		if (!isFunction(sanitizeFn)) sanitizeHtml(tempDocument.body);
+		element.append(...tempDocument.body.childNodes);
 	} else if (isHTMLElement(content)) element.append(content);
-	else if (isNodeList(content) || isArray(content) && content.every(isNode)) element.append(...[...content]);
+	else if (isNodeList(content) || isArray(content) && content.every(isNode)) element.append(...Array.from(content));
 };
-//#endregion
-//#region src/util/createTip.ts
+// src/util/createTip.ts
 /**
 * Creates a new tooltip / popover.
 *
@@ -2209,7 +2339,7 @@ const createTip = (self) => {
 	let tooltipTemplate;
 	if (isHTMLElement(template)) tooltipTemplate = template;
 	else {
-		const htmlMarkup = createElement("div");
+		const htmlMarkup = createHTMLElement("div");
 		setHtml(htmlMarkup, template, sanitizeFn);
 		tooltipTemplate = htmlMarkup.firstChild;
 	}
@@ -2225,29 +2355,32 @@ const createTip = (self) => {
 	const { arrow } = self;
 	if (isHTMLElement(title)) titleParts = [title.cloneNode(true)];
 	else {
-		const tempTitle = createElement("div");
+		const tempTitle = createHTMLElement("div");
 		setHtml(tempTitle, title, sanitizeFn);
-		titleParts = [...[...tempTitle.childNodes]];
+		titleParts = [...tempTitle.childNodes];
 	}
 	if (isHTMLElement(content)) contentParts = [content.cloneNode(true)];
 	else {
-		const tempContent = createElement("div");
+		const tempContent = createHTMLElement("div");
 		setHtml(tempContent, content, sanitizeFn);
-		contentParts = [...[...tempContent.childNodes]];
+		contentParts = [...tempContent.childNodes];
 	}
-	if (dismissible) if (title) if (isHTMLElement(btnClose)) titleParts = [...titleParts, btnClose.cloneNode(true)];
-	else {
-		const tempBtn = createElement("div");
-		setHtml(tempBtn, btnClose, sanitizeFn);
-		titleParts = [...titleParts, tempBtn.firstChild];
-	}
-	else {
-		if (tooltipHeader) tooltipHeader.remove();
-		if (isHTMLElement(btnClose)) contentParts = [...contentParts, btnClose.cloneNode(true)];
-		else {
-			const tempBtn = createElement("div");
-			setHtml(tempBtn, btnClose, sanitizeFn);
-			contentParts = [...contentParts, tempBtn.firstChild];
+	if (dismissible) {
+		if (title) {
+			if (isHTMLElement(btnClose)) titleParts = [...titleParts, btnClose.cloneNode(true)];
+			else {
+				const tempBtn = createHTMLElement("div");
+				setHtml(tempBtn, btnClose, sanitizeFn);
+				titleParts = [...titleParts, tempBtn.firstChild];
+			}
+		} else {
+			if (tooltipHeader) tooltipHeader.remove();
+			if (isHTMLElement(btnClose)) contentParts = [...contentParts, btnClose.cloneNode(true)];
+			else {
+				const tempBtn = createHTMLElement("div");
+				setHtml(tempBtn, btnClose, sanitizeFn);
+				contentParts = [...contentParts, tempBtn.firstChild];
+			}
 		}
 	}
 	if (!isTooltip) {
@@ -2262,8 +2395,7 @@ const createTip = (self) => {
 	if (customClass && !hasClass(tooltip, customClass)) addClass(tooltip, customClass);
 	if (!hasClass(tooltip, placementClass)) addClass(tooltip, placementClass);
 };
-//#endregion
-//#region src/util/getElementContainer.ts
+// src/util/getElementContainer.ts
 /**
 * Returns an `HTMLElement` to be used as default value for *options.container*
 * for `Tooltip` / `Popover` components.
@@ -2281,20 +2413,19 @@ const getElementContainer = (element) => {
 		parentNode = getParentNode(parentNode);
 		if (!(isShadowRoot(parentNode) || isTableElement(parentNode))) containers.push(parentNode);
 	}
-	return containers.find((c, i) => {
-		if ((getElementStyle(c, "position") !== "relative" || getElementStyle(c, "position") === "relative" && c.offsetHeight !== c.scrollHeight) && containers.slice(i + 1).every((r) => getElementStyle(r, "position") === "static")) return c;
-		return null;
-	}) || getDocument(element).body;
+	const positions = containers.map((c) => getElementStyle(c, "position"));
+	const suffixStatic = Array.from({ length: containers.length + 1 }, () => true);
+	for (let i = containers.length - 1; i >= 0; i -= 1) suffixStatic[i] = suffixStatic[i + 1] && positions[i] === "static";
+	return containers.find((c, i) => (positions[i] !== "relative" || c.offsetHeight !== c.scrollHeight) && suffixStatic[i + 1]) || getDocument(element).body;
 };
-//#endregion
-//#region src/components/tooltip.ts
+// src/components/tooltip.ts
 const tooltipSelector = `[${dataBsToggle}="${tooltipString}"],[data-tip="${tooltipString}"]`;
 const titleAttr = "title";
 /**
 * Static method which returns an existing `Tooltip` instance associated
 * to a target `Element`.
 */
-let getTooltipInstance = (element) => getInstance(element, tooltipComponent);
+const getTooltipInstance = (element) => getInstance(element, tooltipComponent);
 /**
 * A `Tooltip` initialization callback.
 */
@@ -2324,9 +2455,13 @@ const hasTip = (self) => {
 * @param self the `Tooltip` instance
 * @param callback the parent dispose callback
 */
+/** Timer key for the deferred dispose completion. */
+const tooltipDisposeKey = "tooltipDispose";
 const disposeTooltipComplete = (self, callback) => {
 	const { element } = self;
 	self._toggleEventListeners();
+	toggleTooltipOpenHandlers(self);
+	removeTooltip(self);
 	if (hasAttribute(element, "data-original-title") && self.name === "Tooltip") toggleTooltipTitle(self);
 	if (callback) callback();
 };
@@ -2374,10 +2509,10 @@ const tooltipHiddenAction = (self) => {
 */
 const toggleTooltipOpenHandlers = (self, add) => {
 	const action = add ? addListener : removeListener;
-	const { element, tooltip } = self;
+	const { element } = self;
 	const parentModal = closest(element, `.${modalString}`);
 	const parentOffcanvas = closest(element, `.${offcanvasString}`);
-	if (add) [element, tooltip].forEach((target) => self._observer.observe(target));
+	if (add) self._observer.observe(element);
 	else self._observer.disconnect();
 	if (parentModal) action(parentModal, `hide.bs.${modalString}`, self.handleHide);
 	if (parentOffcanvas) action(parentOffcanvas, `hide.bs.${offcanvasString}`, self.handleHide);
@@ -2409,14 +2544,11 @@ var Tooltip = class extends BaseComponent {
 		const { element } = this;
 		const isTooltip = this.name === tooltipComponent;
 		const tipString = isTooltip ? tooltipString : popoverString;
-		const tipComponent = isTooltip ? tooltipComponent : popoverComponent;
-		getTooltipInstance = (elem) => getInstance(elem, tipComponent);
 		this.enabled = true;
 		/** Set unique ID for `aria-describedby`. */
 		this.id = `${tipString}-${getUID(element, tipString)}`;
 		const { options } = this;
 		if (!options.title && isTooltip || !isTooltip && !options.content) return;
-		ObjectAssign(tooltipDefaults, { titleAttr: "" });
 		if (hasAttribute(element, titleAttr) && isTooltip && typeof options.title === "string") toggleTooltipTitle(this, options.title);
 		const container = getElementContainer(element);
 		const offsetParent = [
@@ -2558,21 +2690,20 @@ var Tooltip = class extends BaseComponent {
 	};
 	/** Removes the `Tooltip` from the target element. */
 	dispose() {
-		const { tooltip, options } = this;
-		const clone = {
-			...this,
-			name: this.name
-		};
-		const callback = () => setTimeout(() => disposeTooltipComplete(clone, () => super.dispose()), 17);
-		if (options.animation && hasTip(clone)) {
+		const { element, tooltip } = this;
+		const clone = Object.assign({}, this, { name: this.name });
+		const callback = () => Timer.set(element, () => {
+			Timer.clear(element, tooltipDisposeKey);
+			disposeTooltipComplete(clone, () => super.dispose());
+		}, 17, tooltipDisposeKey);
+		if (hasTip(clone)) {
 			this.options.delay = 0;
 			this.hide();
 			emulateTransitionEnd(tooltip, callback);
 		} else callback();
 	}
 };
-//#endregion
-//#region src/components/popover.ts
+// src/components/popover.ts
 const popoverSelector = `[${dataBsToggle}="${popoverString}"],[data-tip="${popoverString}"]`;
 const popoverDefaults = ObjectAssign({}, tooltipDefaults, {
 	template: getTipTemplate(popoverString),
@@ -2620,16 +2751,13 @@ var Popover = class extends Tooltip {
 		if (options.dismissible && btn) setTimeout(() => focus(btn), 17);
 	};
 };
-//#endregion
-//#region src/strings/scrollspyString.ts
+// src/strings/scrollspyString.ts
 /** @type {string} */
 const scrollspyString = "scrollspy";
-//#endregion
-//#region src/strings/scrollspyComponent.ts
+// src/strings/scrollspyComponent.ts
 /** @type {string} */
 const scrollspyComponent = "ScrollSpy";
-//#endregion
-//#region src/components/scrollspy.ts
+// src/components/scrollspy.ts
 const scrollspySelector = "[data-bs-spy=\"scroll\"]";
 const scrollSpyAnchorSelector = "[href]";
 const scrollspyDefaults = {
@@ -2645,7 +2773,9 @@ const getScrollSpyInstance = (element) => getInstance(element, scrollspyComponen
 * A `ScrollSpy` initialization callback.
 */
 const scrollspyInitCallback = (element) => new ScrollSpy(element);
-const activateScrollSpy = createCustomEvent(`activate.bs.${scrollspyString}`);
+/** Returns a fresh `activate.bs.scrollspy` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const activateScrollSpy = (props) => createCustomEvent(`activate.bs.${scrollspyString}`, props);
 /**
 * Update the state of all items.
 *
@@ -2655,7 +2785,8 @@ const updateSpyTargets = (self) => {
 	const { target, _itemsLength, _observables } = self;
 	const links = getElementsByTagName("A", target);
 	const doc = getDocument(target);
-	if (!links.length || _itemsLength === _observables.size) return;
+	if (!links.length || self._linksLength === links.length && _itemsLength === _observables.size) return;
+	self._linksLength = links.length;
 	_observables.clear();
 	Array.from(links).forEach((link) => {
 		const hash = getAttribute(link, "href")?.slice(1);
@@ -2663,6 +2794,10 @@ const updateSpyTargets = (self) => {
 		if (targetItem && !isDisabled(link)) self._observables.set(targetItem, link);
 	});
 	self._itemsLength = self._observables.size;
+	if (self._observer) {
+		self._observer.disconnect();
+		self._observables.forEach((_, targetItem) => self._observer.observe(targetItem));
+	}
 };
 /**
 * Clear all items of the target.
@@ -2697,12 +2832,11 @@ const activate = (self, item) => {
 			if (parentLink && !hasClass(parentLink, "active")) addClass(parentLink, activeClass);
 		}
 	}
-	activateScrollSpy.relatedTarget = item;
-	dispatchEvent(element, activateScrollSpy);
+	dispatchEvent(element, activateScrollSpy({ relatedTarget: item }));
 };
 const getOffset = (self, target) => {
 	const { scrollTarget, element, options } = self;
-	return (scrollTarget !== element ? getBoundingClientRect(target).top + scrollTarget.scrollTop : target.offsetTop) - (options.offset || 10);
+	return (scrollTarget !== element ? getBoundingClientRect(target).top + scrollTarget.scrollTop : target.offsetTop) - (options.offset || scrollspyDefaults.offset);
 };
 /** Returns a new `ScrollSpy` instance. */
 var ScrollSpy = class extends BaseComponent {
@@ -2716,15 +2850,13 @@ var ScrollSpy = class extends BaseComponent {
 	constructor(target, config) {
 		super(target, config);
 		const { element, options } = this;
-		const spyTarget = querySelector(options.target, getDocument(element));
+		const spyTarget = safeQuerySelector(options.target, getDocument(element));
 		if (!spyTarget) return;
 		this.target = spyTarget;
 		this.scrollTarget = element.clientHeight < element.scrollHeight ? element : getDocumentElement(element);
 		this._observables = /* @__PURE__ */ new Map();
 		this.refresh();
-		this._observer = new PositionObserver(() => {
-			requestAnimationFrame(() => this.refresh?.());
-		}, { root: this.scrollTarget });
+		this._observer = new PositionObserver(() => this.refresh?.(), { root: this.scrollTarget });
 		this._toggleEventListeners(true);
 	}
 	/**
@@ -2746,8 +2878,10 @@ var ScrollSpy = class extends BaseComponent {
 		updateSpyTargets(this);
 		const { _itemsLength, _observables, _activeItem } = this;
 		if (!_itemsLength) return;
-		const entries = _observables.entries().toArray();
+		const entries = Array.from(_observables.entries());
 		const { scrollTop, scrollHeight, clientHeight } = scrollTarget;
+		if (scrollTop === this._lastScrollTop) return;
+		this._lastScrollTop = scrollTop;
 		if (scrollTop >= scrollHeight - clientHeight) {
 			const newActiveItem = entries[_itemsLength - 1]?.[1];
 			if (_activeItem !== newActiveItem) activate(this, newActiveItem);
@@ -2795,7 +2929,9 @@ var ScrollSpy = class extends BaseComponent {
 	*/
 	_toggleEventListeners = (add) => {
 		const { target, _observables, _observer, _scrollTo } = this;
-		(add ? addListener : removeListener)(target, mouseclickEvent, _scrollTo);
+		const action = add ? addListener : removeListener;
+		if (!target) return;
+		action(target, mouseclickEvent, _scrollTo);
 		if (add) _observables?.forEach((_, targetItem) => _observer.observe(targetItem));
 		else _observer.disconnect();
 	};
@@ -2805,8 +2941,7 @@ var ScrollSpy = class extends BaseComponent {
 		super.dispose();
 	}
 };
-//#endregion
-//#region src/components/tab.ts
+// src/components/tab.ts
 const tabSelector = `[${dataBsToggle}="tab"]`;
 /**
 * Static method which returns an existing `Tab` instance associated
@@ -2815,15 +2950,20 @@ const tabSelector = `[${dataBsToggle}="tab"]`;
 const getTabInstance = (element) => getInstance(element, "Tab");
 /** A `Tab` initialization callback. */
 const tabInitCallback = (element) => new Tab(element);
-const showTabEvent = createCustomEvent(`show.bs.tab`);
-const shownTabEvent = createCustomEvent(`shown.bs.tab`);
-const hideTabEvent = createCustomEvent(`hide.bs.tab`);
-const hiddenTabEvent = createCustomEvent(`hidden.bs.tab`);
+/** Returns a fresh `show.bs.tab` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showTabEvent = (props) => createCustomEvent(`show.bs.tab`, props);
+/** Returns a fresh `shown.bs.tab` event. */
+const shownTabEvent = (props) => createCustomEvent(`shown.bs.tab`, props);
+/** Returns a fresh `hide.bs.tab` event. */
+const hideTabEvent = (props) => createCustomEvent(`hide.bs.tab`, props);
+/** Returns a fresh `hidden.bs.tab` event. */
+const hiddenTabEvent = (props) => createCustomEvent(`hidden.bs.tab`, props);
 /**
 * Stores the current active tab and its content
 * for a given `.nav` element.
 */
-const tabPrivate = /* @__PURE__ */ new Map();
+const tabPrivate = /* @__PURE__ */ new WeakMap();
 /**
 * Executes after tab transition has finished.
 *
@@ -2857,8 +2997,7 @@ const triggerTabShow = (self) => {
 		}, 50);
 		else triggerTabEnd(self);
 	} else if (nav) Timer.clear(nav);
-	shownTabEvent.relatedTarget = tab;
-	dispatchEvent(element, shownTabEvent);
+	dispatchEvent(element, shownTabEvent({ relatedTarget: tab }));
 };
 /**
 * Executes before hiding the tab.
@@ -2878,10 +3017,9 @@ const triggerTabHide = (self) => {
 		});
 		currentHeight = content ? content.scrollHeight : 0;
 	}
-	showTabEvent.relatedTarget = tab;
-	hiddenTabEvent.relatedTarget = element;
-	dispatchEvent(element, showTabEvent);
-	if (showTabEvent.defaultPrevented) return;
+	const showEvent = showTabEvent({ relatedTarget: tab });
+	dispatchEvent(element, showEvent);
+	if (showEvent.defaultPrevented) return;
 	if (nextContent) addClass(nextContent, activeClass);
 	if (content) removeClass(content, activeClass);
 	if (tabContent && nextContent && hasClass(nextContent, "fade")) {
@@ -2899,7 +3037,7 @@ const triggerTabHide = (self) => {
 			if (c) removeClass(c, "overflow-hidden");
 		});
 	}
-	if (nextContent && nextContent && hasClass(nextContent, "fade")) setTimeout(() => {
+	if (nextContent && hasClass(nextContent, "fade")) setTimeout(() => {
 		addClass(nextContent, showClass);
 		emulateTransitionEnd(nextContent, () => {
 			triggerTabShow(self);
@@ -2909,7 +3047,7 @@ const triggerTabHide = (self) => {
 		if (nextContent) addClass(nextContent, showClass);
 		triggerTabShow(self);
 	}
-	if (tab) dispatchEvent(tab, hiddenTabEvent);
+	if (tab) dispatchEvent(tab, hiddenTabEvent({ relatedTarget: element }));
 };
 /**
 * Returns the current active tab and its target content.
@@ -2939,9 +3077,11 @@ const getActiveTab = (self) => {
 * @param element the `Tab` element
 * @returns the parent dropdown
 */
+/** Selector matching any dropdown parent (`.dropdown`, `.dropup`, …). */
+const dropdownParentSelector = `.${dropdownMenuClasses.join(",.")}`;
 const getParentDropdown = (element) => {
 	if (!isHTMLElement(element)) return null;
-	const dropdown = closest(element, `.${dropdownMenuClasses.join(",.")}`);
+	const dropdown = closest(element, dropdownParentSelector);
 	return dropdown ? querySelector(`.${dropdownMenuClasses[0]}-toggle`, dropdown) : null;
 };
 /**
@@ -2950,7 +3090,7 @@ const getParentDropdown = (element) => {
 * @param e the `Event` object
 */
 const tabClickHandler = (e) => {
-	const element = closest(e.target, tabSelector);
+	const element = closest(e.target, tabSelector) || e.currentTarget;
 	const self = element && getTabInstance(element);
 	if (!self) return;
 	e.preventDefault();
@@ -3003,10 +3143,10 @@ var Tab = class extends BaseComponent {
 			currentHeight: 0,
 			nextHeight: 0
 		});
-		hideTabEvent.relatedTarget = element;
 		if (!isHTMLElement(tab)) return;
-		dispatchEvent(tab, hideTabEvent);
-		if (hideTabEvent.defaultPrevented) return;
+		const hideEvent = hideTabEvent({ relatedTarget: element });
+		dispatchEvent(tab, hideEvent);
+		if (hideEvent.defaultPrevented) return;
 		addClass(element, activeClass);
 		setAttribute(element, ariaSelected, "true");
 		const activeDropdown = isHTMLElement(tab) && getParentDropdown(tab);
@@ -3038,20 +3178,20 @@ var Tab = class extends BaseComponent {
 	};
 	/** Removes the `Tab` component from the target element. */
 	dispose() {
+		const { element, nav } = this;
+		tabPrivate.delete(element);
+		if (nav) tabPrivate.delete(nav);
 		this._toggleEventListeners();
 		super.dispose();
 	}
 };
-//#endregion
-//#region src/strings/toastString.ts
+// src/strings/toastString.ts
 /** @type {string} */
 const toastString = "toast";
-//#endregion
-//#region src/strings/toastComponent.ts
+// src/strings/toastComponent.ts
 /** @type {string} */
 const toastComponent = "Toast";
-//#endregion
-//#region src/components/toast.ts
+// src/components/toast.ts
 const toastSelector = `.${toastString}`;
 const toastDismissSelector = `[${dataBsDismiss}="${toastString}"]`;
 const toastToggleSelector = `[${dataBsToggle}="${toastString}"]`;
@@ -3072,10 +3212,15 @@ const getToastInstance = (element) => getInstance(element, toastComponent);
 * A `Toast` initialization callback.
 */
 const toastInitCallback = (element) => new Toast(element);
-const showToastEvent = createCustomEvent(`show.bs.${toastString}`);
-const shownToastEvent = createCustomEvent(`shown.bs.${toastString}`);
-const hideToastEvent = createCustomEvent(`hide.bs.${toastString}`);
-const hiddenToastEvent = createCustomEvent(`hidden.bs.${toastString}`);
+/** Returns a fresh `show.bs.toast` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showToastEvent = () => createCustomEvent(`show.bs.${toastString}`);
+/** Returns a fresh `shown.bs.toast` event. */
+const shownToastEvent = () => createCustomEvent(`shown.bs.${toastString}`);
+/** Returns a fresh `hide.bs.toast` event. */
+const hideToastEvent = () => createCustomEvent(`hide.bs.${toastString}`);
+/** Returns a fresh `hidden.bs.toast` event. */
+const hiddenToastEvent = () => createCustomEvent(`hidden.bs.${toastString}`);
 /**
 * Executes after the toast is shown to the user.
 *
@@ -3085,7 +3230,7 @@ const showToastComplete = (self) => {
 	const { element, options } = self;
 	removeClass(element, showingClass);
 	Timer.clear(element, showingClass);
-	dispatchEvent(element, shownToastEvent);
+	dispatchEvent(element, shownToastEvent());
 	if (options.autohide) Timer.set(element, () => self.hide(), options.delay, toastString);
 };
 /**
@@ -3099,7 +3244,7 @@ const hideToastComplete = (self) => {
 	removeClass(element, showClass);
 	addClass(element, hideClass);
 	Timer.clear(element, toastString);
-	dispatchEvent(element, hiddenToastEvent);
+	dispatchEvent(element, hiddenToastEvent());
 };
 /**
 * Executes before hiding the toast.
@@ -3173,7 +3318,7 @@ var Toast = class extends BaseComponent {
 		if (options.animation && !hasClass(element, "fade")) addClass(element, fadeClass);
 		else if (!options.animation && hasClass(element, "fade")) removeClass(element, fadeClass);
 		this.dismiss = querySelector(toastDismissSelector, element);
-		this.triggers = [...querySelectorAll(toastToggleSelector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+		this.triggers = getTriggers(element, toastToggleSelector);
 		this._toggleEventListeners(true);
 	}
 	/**
@@ -3198,15 +3343,17 @@ var Toast = class extends BaseComponent {
 	show = () => {
 		const { element, isShown } = this;
 		if (!element || isShown) return;
-		dispatchEvent(element, showToastEvent);
-		if (!showToastEvent.defaultPrevented) showToast(this);
+		const showEvent = showToastEvent();
+		dispatchEvent(element, showEvent);
+		if (!showEvent.defaultPrevented) showToast(this);
 	};
 	/** Hides the toast. */
 	hide = () => {
 		const { element, isShown } = this;
 		if (!element || !isShown) return;
-		dispatchEvent(element, hideToastEvent);
-		if (!hideToastEvent.defaultPrevented) hideToast(this);
+		const hideEvent = hideToastEvent();
+		dispatchEvent(element, hideEvent);
+		if (!hideEvent.defaultPrevented) hideToast(this);
 	};
 	/**
 	* Toggles on/off the `click` event listener.
@@ -3231,13 +3378,12 @@ var Toast = class extends BaseComponent {
 	dispose() {
 		const { element, isShown } = this;
 		this._toggleEventListeners();
-		Timer.clear(element, toastString);
+		clearTimers(element, toastString, showingClass);
 		if (isShown) removeClass(element, showClass);
 		super.dispose();
 	}
 };
-//#endregion
-//#region src/util/init.ts
+// src/util/init.ts
 const componentsList = /* @__PURE__ */ new Map();
 [
 	Alert,
@@ -3260,7 +3406,11 @@ const componentsList = /* @__PURE__ */ new Map();
 * @param collection
 */
 const initComponentDataAPI = (callback, collection) => {
-	[...collection].forEach((x) => callback(x));
+	Array.from(collection).forEach((x) => {
+		try {
+			callback(x);
+		} catch {}
+	});
 };
 /**
 * Remove one component from a target container element or all in the page.
@@ -3280,10 +3430,9 @@ const removeComponentDataAPI = (component, context) => {
 * @param context parent `Node`
 */
 const initCallback = (context) => {
-	const elemCollection = [...getElementsByTagName("*", context && context.nodeName ? context : document)];
+	const lookUp = context && context.nodeName ? context : document;
 	componentsList.forEach((cs) => {
-		const { init, selector } = cs;
-		initComponentDataAPI(init, elemCollection.filter((item) => matches(item, selector)));
+		initComponentDataAPI(cs.init, querySelectorAll(cs.selector, lookUp));
 	});
 };
 /**
@@ -3299,7 +3448,6 @@ const removeDataAPI = (context) => {
 };
 if (document.body) initCallback();
 else addListener(document, "DOMContentLoaded", () => initCallback(), { once: true });
-//#endregion
 export { Alert, Button, Carousel, Collapse, Dropdown, Modal, Offcanvas, Popover, ScrollSpy, Tab, Toast, Tooltip, initCallback, removeDataAPI };
 
-//# sourceMappingURL=index.js.map
+//# sourceMappingURL=index.mjs.map

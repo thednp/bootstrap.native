@@ -1,16 +1,7 @@
-/*!
-* Bootstrap Native Offcanvas v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-//#region src/interface/baseComponent.d.ts
+import "@thednp/shorty";
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -28,23 +19,28 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/offcanvas.d.ts
 interface OffcanvasOptions extends BaseOptions {
   backdrop: boolean | "static";
   keyboard: boolean;
 }
-//#endregion
-//#region src/components/offcanvas.d.ts
+/**
+ * Static method which returns an existing `Offcanvas` instance associated
+ * to a target `Element`.
+ */
+declare const getOffcanvasInstance: (element: Element) => Offcanvas | null;
+/**
+ * An `Offcanvas` initialization callback.
+ */
+declare const offcanvasInitCallback: (element: Element) => Offcanvas;
 /** Returns a new `Offcanvas` instance. */
-declare class Offcanvas extends BaseComponent {
+export default class Offcanvas extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Offcanvas;
-  static getInstance: (element: Element) => Offcanvas | null;
+  static init: typeof offcanvasInitCallback;
+  static getInstance: typeof getOffcanvasInstance;
   element: HTMLElement;
   options: OffcanvasOptions;
   triggers: HTMLElement[];
-  relatedTarget: EventTarget & HTMLElement | undefined;
+  relatedTarget: (EventTarget & HTMLElement) | undefined;
   /**
    * @param target usually an `.offcanvas` element
    * @param config instance options
@@ -78,6 +74,5 @@ declare class Offcanvas extends BaseComponent {
   /** Removes the `Offcanvas` from the target element. */
   dispose(): void;
 }
-//#endregion
-export { Offcanvas as default };
+export {};
 //# sourceMappingURL=offcanvas.d.mts.map

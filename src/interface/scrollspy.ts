@@ -9,5 +9,6 @@ export interface ScrollSpyOptions extends BaseOptions {
 }
 
 export interface ScrollSpyEvent extends OriginalEvent {
-  readonly type: string | "activate.bs.scrollspy";
+  readonly type: // | string
+  "activate.bs.scrollspy";
 }

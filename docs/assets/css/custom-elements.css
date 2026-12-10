@@ -11,7 +11,9 @@
 .btn-popover:focus,
 .btn-tooltip,
 .btn-tooltip:hover,
-.btn-tooltip:focus{ color: white }
+.btn-tooltip:focus {
+  color: white;
+}
 
 .btn-popover {
   background-color: rgb(204, 85, 85);

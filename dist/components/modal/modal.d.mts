@@ -1,16 +1,7 @@
-/*!
-* Bootstrap Native Modal v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-//#region src/interface/baseComponent.d.ts
+import "@thednp/shorty";
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -28,26 +19,31 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/modal.d.ts
 interface ModalOptions extends BaseOptions {
   backdrop: boolean | "static";
   keyboard: boolean;
 }
-//#endregion
-//#region src/components/modal.d.ts
+/**
+ * Static method which returns an existing `Modal` instance associated
+ * to a target `Element`.
+ */
+declare const getModalInstance: (element: Element) => Modal | null;
+/**
+ * A `Modal` initialization callback.
+ */
+declare const modalInitCallback: (element: Element) => Modal;
 /** Returns a new `Modal` instance. */
-declare class Modal extends BaseComponent {
+export default class Modal extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Modal;
-  static getInstance: (element: Element) => Modal | null;
+  static init: typeof modalInitCallback;
+  static getInstance: typeof getModalInstance;
   element: HTMLElement;
   options: ModalOptions;
   modalDialog: HTMLElement;
   triggers: HTMLElement[];
   isStatic: boolean;
   hasFade: boolean;
-  relatedTarget: EventTarget & HTMLElement | null;
+  relatedTarget: (EventTarget & HTMLElement) | null;
   _observer: ResizeObserver;
   /**
    * @param target usually the `.modal` element
@@ -84,6 +80,5 @@ declare class Modal extends BaseComponent {
   /** Removes the `Modal` component from target element. */
   dispose(): void;
 }
-//#endregion
-export { Modal as default };
+export {};
 //# sourceMappingURL=modal.d.mts.map

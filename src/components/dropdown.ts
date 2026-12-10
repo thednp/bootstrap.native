@@ -9,7 +9,6 @@ import {
   dispatchEvent,
   focus,
   focusEvent,
-  getAttribute,
   getBoundingClientRect,
   getDocument,
   getDocumentElement,
@@ -49,16 +48,14 @@ import type { DropdownEvent, DropdownOptions } from "~/interface/dropdown";
 
 // DROPDOWN PRIVATE GC
 // ===================
-const [dropdownString, dropupString, dropstartString, dropendString] =
-  dropdownClasses;
+const [dropdownString, dropupString, dropstartString, dropendString] = dropdownClasses;
 const dropdownSelector = `[${dataBsToggle}="${dropdownString}"]`;
 
 /**
  * Static method which returns an existing `Dropdown` instance associated
  * to a target `Element`.
  */
-const getDropdownInstance = (element: Element) =>
-  getInstance<Dropdown>(element, dropdownComponent);
+const getDropdownInstance = (element: Element) => getInstance<Dropdown>(element, dropdownComponent);
 
 /**
  * A `Dropdown` initialization callback.
@@ -82,23 +79,26 @@ type DropdownEventProps = { relatedTarget: Element & EventTarget };
 
 // DROPDOWN CUSTOM EVENTS
 // ======================
-const showDropdownEvent = createCustomEvent<DropdownEventProps, DropdownEvent>(
-  `show.bs.${dropdownString}`,
-);
-const shownDropdownEvent = createCustomEvent<DropdownEventProps, DropdownEvent>(
-  `shown.bs.${dropdownString}`,
-);
-const hideDropdownEvent = createCustomEvent<DropdownEventProps, DropdownEvent>(
-  `hide.bs.${dropdownString}`,
-);
-const hiddenDropdownEvent = createCustomEvent<
-  DropdownEventProps,
-  DropdownEvent
->(`hidden.bs.${dropdownString}`);
-const updatedDropdownEvent = createCustomEvent<
-  DropdownEventProps,
-  DropdownEvent
->(`updated.bs.${dropdownString}`);
+/** Returns a fresh `show.bs.dropdown` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const showDropdownEvent = (props?: DropdownEventProps) =>
+  createCustomEvent<DropdownEventProps, DropdownEvent>(`show.bs.${dropdownString}`, props);
+
+/** Returns a fresh `shown.bs.dropdown` event. */
+const shownDropdownEvent = (props?: DropdownEventProps) =>
+  createCustomEvent<DropdownEventProps, DropdownEvent>(`shown.bs.${dropdownString}`, props);
+
+/** Returns a fresh `hide.bs.dropdown` event. */
+const hideDropdownEvent = (props?: DropdownEventProps) =>
+  createCustomEvent<DropdownEventProps, DropdownEvent>(`hide.bs.${dropdownString}`, props);
+
+/** Returns a fresh `hidden.bs.dropdown` event. */
+const hiddenDropdownEvent = (props?: DropdownEventProps) =>
+  createCustomEvent<DropdownEventProps, DropdownEvent>(`hidden.bs.${dropdownString}`, props);
+
+/** Returns a fresh `updated.bs.dropdown` event. */
+const updatedDropdownEvent = (props?: DropdownEventProps) =>
+  createCustomEvent<DropdownEventProps, DropdownEvent>(`updated.bs.${dropdownString}`, props);
 
 // DROPDOWN PRIVATE METHODS
 // ========================
@@ -118,20 +118,14 @@ const styleDropdown = (self: Dropdown) => {
   const RTL = isRTL(element);
   const menuEnd = hasClass(menu, dropdownMenuEndClass);
 
-  // reset menu offset and position
-  const resetProps = ["margin", "top", "bottom", "left", "right"];
-  resetProps.forEach((p) => {
-    const style: { [key: string]: string } = {};
-    style[p] = "";
-    setElementStyle(menu, style);
-  });
+  // reset menu offset and position (single write phase)
+  setElementStyle(menu, { margin: "", top: "", bottom: "", left: "", right: "" });
 
   // set initial position class
   // take into account .btn-group parent as .dropdown
   // this requires navbar/btn-group/input-group
   // istanbul ignore next @preserve - fallback position
-  let positionClass = dropdownClasses.find((c) => hasClass(parentElement, c)) ||
-    dropdownString;
+  let positionClass = dropdownClasses.find((c) => hasClass(parentElement, c)) || dropdownString;
 
   const dropdownMargin: { [key: string]: number[] } = {
     dropdown: [offset, 0, 0],
@@ -143,15 +137,9 @@ const styleDropdown = (self: Dropdown) => {
   const dropdownPosition: { [key: string]: Partial<CSS4Declaration> } = {
     dropdown: { top: "100%" },
     dropup: { top: "auto", bottom: "100%" },
-    dropstart: RTL
-      ? { left: "100%", right: "auto" }
-      : { left: "auto", right: "100%" },
-    dropend: RTL
-      ? { left: "auto", right: "100%" }
-      : { left: "100%", right: "auto" },
-    menuStart: RTL
-      ? { right: "0", left: "auto" }
-      : { right: "auto", left: "0" },
+    dropstart: RTL ? { left: "100%", right: "auto" } : { left: "auto", right: "100%" },
+    dropend: RTL ? { left: "auto", right: "100%" } : { left: "100%", right: "auto" },
+    menuStart: RTL ? { right: "0", left: "auto" } : { right: "auto", left: "0" },
     menuEnd: RTL ? { right: "auto", left: "0" } : { right: "0", left: "auto" },
   };
 
@@ -168,39 +156,28 @@ const styleDropdown = (self: Dropdown) => {
   // dropstart | dropend
   const leftFullExceed = targetLeft - menuWidth - offset < 0;
   // dropend
-  const rightFullExceed =
-    targetLeft + menuWidth + targetWidth + offset >= clientWidth;
+  const rightFullExceed = targetLeft + menuWidth + targetWidth + offset >= clientWidth;
   // dropstart | dropend
   const bottomExceed = targetTop + menuHeight + offset >= clientHeight;
   // dropdown
-  const bottomFullExceed =
-    targetTop + menuHeight + targetHeight + offset >= clientHeight;
+  const bottomFullExceed = targetTop + menuHeight + targetHeight + offset >= clientHeight;
   // dropup
   const topExceed = targetTop - menuHeight - offset < 0;
   // dropdown / dropup
-  const leftExceed = ((!RTL && menuEnd) || (RTL && !menuEnd)) &&
-    targetLeft + targetWidth - menuWidth < 0;
-  const rightExceed = ((RTL && menuEnd) || (!RTL && !menuEnd)) &&
-    targetLeft + menuWidth >= clientWidth;
+  const leftExceed =
+    ((!RTL && menuEnd) || (RTL && !menuEnd)) && targetLeft + targetWidth - menuWidth < 0;
+  const rightExceed =
+    ((RTL && menuEnd) || (!RTL && !menuEnd)) && targetLeft + menuWidth >= clientWidth;
 
   // recompute position
   // handle RTL as well
-  if (
-    horizontalClass.includes(positionClass) && leftFullExceed &&
-    rightFullExceed
-  ) {
+  if (horizontalClass.includes(positionClass) && leftFullExceed && rightFullExceed) {
     positionClass = dropdownString;
   }
-  if (
-    positionClass === dropstartString &&
-    (!RTL ? leftFullExceed : rightFullExceed)
-  ) {
+  if (positionClass === dropstartString && (!RTL ? leftFullExceed : rightFullExceed)) {
     positionClass = dropendString;
   }
-  if (
-    positionClass === dropendString &&
-    (RTL ? leftFullExceed : rightFullExceed)
-  ) {
+  if (positionClass === dropendString && (RTL ? leftFullExceed : rightFullExceed)) {
     positionClass = dropstartString;
   }
   if (positionClass === dropupString && topExceed && !bottomFullExceed) {
@@ -222,9 +199,10 @@ const styleDropdown = (self: Dropdown) => {
   if (verticalClass.includes(positionClass) && (leftExceed || rightExceed)) {
     // don't realign when menu is wider than window
     // in both RTL and non-RTL readability is KING
-    let posAjust:
-      | { left: "auto" | number; right: "auto" | number }
-      | undefined = { left: "auto", right: "auto" };
+    let posAjust: { left: "auto" | number; right: "auto" | number } | undefined = {
+      left: "auto",
+      right: "auto",
+    };
     /* istanbul ignore else @preserve */
     if (!leftExceed && rightExceed && !RTL) {
       posAjust = { left: "auto", right: 0 };
@@ -250,14 +228,12 @@ const styleDropdown = (self: Dropdown) => {
     // istanbul ignore else @preserve
     if (menuEnd) {
       // istanbul ignore next @preserve
-      const endAdjust = (!RTL && leftExceed) || (RTL && rightExceed)
-        ? "menuStart"
-        : "menuEnd";
+      const endAdjust = (!RTL && leftExceed) || (RTL && rightExceed) ? "menuStart" : "menuEnd";
       setElementStyle(menu, dropdownPosition[endAdjust]);
     }
   }
   // trigger updated event
-  dispatchEvent(parentElement, updatedDropdownEvent);
+  dispatchEvent(parentElement, updatedDropdownEvent({ relatedTarget: element }));
 };
 
 /**
@@ -266,19 +242,28 @@ const styleDropdown = (self: Dropdown) => {
  * @param menu the target menu
  * @returns all children of the dropdown menu
  */
+/** Per-menu item cache, invalidated on each `show()`. */
+const menuItemsCache = new WeakMap<HTMLElement, HTMLElement[]>();
+
 const getMenuItems = (menu: HTMLElement) => {
-  return Array.from(menu.children)
+  const cached = menuItemsCache.get(menu);
+
+  // istanbul ignore else @preserve
+  if (cached) return cached;
+
+  const items = Array.from(menu.children)
     .map((c) => {
       if (c && menuFocusTags.includes(c.tagName)) return c as HTMLElement;
       const { firstElementChild } = c;
-      if (
-        firstElementChild && menuFocusTags.includes(firstElementChild.tagName)
-      ) {
+      if (firstElementChild && menuFocusTags.includes(firstElementChild.tagName)) {
         return firstElementChild as HTMLElement;
       }
       return null;
     })
-    .filter((c) => c);
+    .filter((c) => c) as HTMLElement[];
+
+  menuItemsCache.set(menu, items);
+  return items;
 };
 
 /**
@@ -304,29 +289,17 @@ const toggleDropdownDismiss = (self: Dropdown) => {
   }
 };
 
+/** The currently open dropdown instance (tracked in `show()`/`hide()`). */
+let openDropdown: Dropdown | undefined;
+
 /**
- * Returns the currently open `.dropdown` element.
+ * Returns the currently open dropdown's toggle element, if any.
+ * Tracked on the instance instead of scanning the document per input event.
  *
- * @param element target
+ * @param _element unused, kept for existing call sites
  * @returns the query result
  */
-const getCurrentOpenDropdown = (
-  element: Element,
-): Element | undefined => {
-  const currentParent = [...dropdownClasses, "btn-group", "input-group"]
-    .map((c) =>
-      getElementsByClassName(`${c} ${showClass}`, getDocument(element))
-    )
-    .find((x) => x.length);
-
-  if (currentParent && currentParent.length) {
-    return [...(currentParent[0].children as HTMLCollectionOf<Element>)]
-      .find((x) =>
-        dropdownClasses.some((c) => c === getAttribute(x, dataBsToggle))
-      );
-  }
-  return undefined;
-};
+const getCurrentOpenDropdown = (_element: Element): Element | undefined => openDropdown?.element;
 
 // DROPDOWN EVENT HANDLERS
 // =======================
@@ -350,21 +323,17 @@ const dropdownDismissHandler = (e: MouseEvent) => {
 
   const { parentElement, menu } = self;
 
-  const isForm = parentElement &&
+  const isForm =
+    parentElement &&
     parentElement.contains(target) &&
     (target.tagName === "form" || closest(target, "form") !== null);
 
-  if (
-    [mouseclickEvent, mousedownEvent].includes(type) &&
-    isEmptyAnchor(target)
-  ) {
+  if ([mouseclickEvent, mousedownEvent].includes(type) && isEmptyAnchor(target)) {
     e.preventDefault();
   }
 
   // istanbul ignore else @preserve
-  if (
-    !isForm && type !== focusEvent && target !== element && target !== menu
-  ) {
+  if (!isForm && type !== focusEvent && target !== element && target !== menu) {
     self.hide();
   }
 };
@@ -410,9 +379,7 @@ function dropdownKeyHandler(this: Element, e: KeyboardEvent) {
   if (!element) return;
 
   const self = getDropdownInstance(element);
-  const { activeElement } = getDocument(element) as Document & {
-    activeElement: HTMLElement;
-  };
+  const { activeElement } = getDocument(element);
 
   // istanbul ignore if @preserve
   if (!self || !activeElement) return;
@@ -421,10 +388,8 @@ function dropdownKeyHandler(this: Element, e: KeyboardEvent) {
   const menuItems = getMenuItems(menu);
 
   // arrow up & down
-  if (
-    menuItems && menuItems.length && [keyArrowDown, keyArrowUp].includes(code)
-  ) {
-    let idx = menuItems.indexOf(activeElement);
+  if (menuItems && menuItems.length && [keyArrowDown, keyArrowUp].includes(code)) {
+    let idx = menuItems.indexOf(activeElement as HTMLElement);
     // istanbul ignore else @preserve
     if (activeElement === element) {
       idx = 0;
@@ -478,9 +443,7 @@ export default class Dropdown extends BaseComponent {
     // set targets
     this.parentElement = parentElement as HTMLElement;
     this.menu = menu;
-    this._observer = new PositionObserver(
-      () => styleDropdown(this),
-    );
+    this._observer = new PositionObserver(() => styleDropdown(this));
 
     // add event listener
     this._toggleEventListeners(true);
@@ -514,20 +477,14 @@ export default class Dropdown extends BaseComponent {
     // istanbul ignore if @preserve
     if (open) return;
     const currentElement = getCurrentOpenDropdown(element);
-    const currentInstance = currentElement &&
-      getDropdownInstance(currentElement);
+    const currentInstance = currentElement && getDropdownInstance(currentElement);
     if (currentInstance) currentInstance.hide();
 
     // dispatch event
-    [showDropdownEvent, shownDropdownEvent, updatedDropdownEvent].forEach(
-      (e) => {
-        e.relatedTarget = element;
-      },
-    );
-
-    dispatchEvent(parentElement, showDropdownEvent);
+    const showEvent = showDropdownEvent({ relatedTarget: element });
+    dispatchEvent(parentElement, showEvent);
     // istanbul ignore if @preserve
-    if (showDropdownEvent.defaultPrevented) return;
+    if (showEvent.defaultPrevented) return;
 
     addClass(menu, showClass);
     addClass(parentElement, showClass);
@@ -537,10 +494,13 @@ export default class Dropdown extends BaseComponent {
     styleDropdown(this);
 
     this.open = !open;
+    // eslint-disable-next-line -- track the currently open instance
+    openDropdown = this;
+    menuItemsCache.delete(menu);
 
     focus(element); // focus the element
     toggleDropdownDismiss(this);
-    dispatchEvent(parentElement, shownDropdownEvent);
+    dispatchEvent(parentElement, shownDropdownEvent({ relatedTarget: element }));
   }
 
   /** Hides the dropdown menu from the user. */
@@ -550,22 +510,23 @@ export default class Dropdown extends BaseComponent {
     // istanbul ignore if @preserve
     if (!open) return;
 
-    [hideDropdownEvent, hiddenDropdownEvent].forEach((e) => {
-      e.relatedTarget = element as HTMLElement;
-    });
-
-    dispatchEvent(parentElement, hideDropdownEvent);
+    const hideEvent = hideDropdownEvent({ relatedTarget: element as HTMLElement });
+    dispatchEvent(parentElement, hideEvent);
     // istanbul ignore if @preserve
-    if (hideDropdownEvent.defaultPrevented) return;
+    if (hideEvent.defaultPrevented) return;
 
     removeClass(menu, showClass);
     removeClass(parentElement, showClass);
     setAttribute(element, ariaExpanded, "false");
 
     this.open = !open;
+
+    // istanbul ignore else @preserve
+    if (openDropdown === this) openDropdown = undefined;
+
     // only re-attach handler if the instance is not disposed
     toggleDropdownDismiss(this);
-    dispatchEvent(parentElement, hiddenDropdownEvent);
+    dispatchEvent(parentElement, hiddenDropdownEvent({ relatedTarget: element as HTMLElement }));
   }
 
   /**

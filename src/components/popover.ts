@@ -7,6 +7,7 @@ import popoverString from "~/strings/popoverString";
 import popoverComponent from "~/strings/popoverComponent";
 
 import getTipTemplate from "~/util/getTipTemplate";
+import { TRANSITION_BUFFER_MS } from "~/util/constants";
 import styleTip from "~/util/styleTip";
 import tooltipDefaults from "~/util/tooltipDefaults";
 import Tooltip from "./tooltip";
@@ -15,8 +16,7 @@ import type { PopoverOptions /* , PopoverEvent */ } from "~/interface/popover";
 
 // POPOVER PRIVATE GC
 // ==================
-const popoverSelector =
-  `[${dataBsToggle}="${popoverString}"],[data-tip="${popoverString}"]`;
+const popoverSelector = `[${dataBsToggle}="${popoverString}"],[data-tip="${popoverString}"]`;
 
 const popoverDefaults: PopoverOptions = ObjectAssign({}, tooltipDefaults, {
   template: getTipTemplate(popoverString),
@@ -30,8 +30,7 @@ const popoverDefaults: PopoverOptions = ObjectAssign({}, tooltipDefaults, {
  * Static method which returns an existing `Popover` instance associated
  * to a target `Element`.
  */
-const getPopoverInstance = (element: Element) =>
-  getInstance<Popover>(element, popoverComponent);
+const getPopoverInstance = (element: Element) => getInstance<Popover>(element, popoverComponent);
 
 /**
  * A `Popover` initialization callback.
@@ -74,6 +73,6 @@ export default class Popover extends Tooltip {
     // btn only exists within dismissible popover
     const { options, btn } = this;
     // istanbul ignore else @preserve
-    if (options.dismissible && btn) setTimeout(() => focus(btn), 17);
+    if (options.dismissible && btn) setTimeout(() => focus(btn), TRANSITION_BUFFER_MS);
   };
 }

@@ -8,8 +8,7 @@ export function changeDirection(element, requestedDir) {
   const dir = requestedDir === "rtl" ? "rtl" : "";
   const HTML = doc.documentElement;
   const STYLE = doc.querySelector("link");
-  const HREF =
-    "https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css";
+  const HREF = "https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css";
   // set RTL mode
   if (dir) {
     HTML.setAttribute("dir", "rtl");

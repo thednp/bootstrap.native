@@ -1,57 +1,72 @@
-/*!
-* Bootstrap Native Offcanvas v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectKeys, addClass, ariaHidden, ariaModal, closest, createCustomEvent, createElement, dispatchEvent, emulateTransitionEnd, focus, getAttribute, getDocument, getDocumentBody, getDocumentElement, getElementStyle, getElementTransitionDuration, getElementsByClassName, getInstance, getWindow, hasClass, isElement, isHTMLElement, isNode, isString, keyEscape, keydownEvent, mouseclickEvent, normalizeOptions, querySelector, querySelectorAll, reflow, removeAttribute, removeClass, setAttribute, setElementStyle, toggleFocusTrap } from "@thednp/shorty";
+import { Data, ObjectKeys, Timer, addClass, ariaHidden, ariaModal, closest, createCustomEvent, createElement, dispatchEvent, emulateTransitionEnd, focus, getAttribute, getDocument, getDocumentBody, getDocumentElement, getElementStyle, getElementTransitionDuration, getInstance, getWindow, hasAttribute, hasClass, isElement, isNode, isString, isVisible, keyEscape, keydownEvent, mouseclickEvent, normalizeOptions, querySelector, querySelectorAll, reflow, removeAttribute, removeClass, setAttribute, setElementStyle, toggleFocusTrap } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#region src/strings/dataBsDismiss.ts
+// src/strings/dataBsDismiss.ts
 /**
 * Global namespace for most components `dismiss` option.
 */
 const dataBsDismiss = "data-bs-dismiss";
-//#endregion
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/offcanvasString.ts
+// src/strings/offcanvasString.ts
 /** @type {string} */
 const offcanvasString = "offcanvas";
-//#endregion
-//#region src/strings/offcanvasComponent.ts
+// src/strings/offcanvasComponent.ts
 /** @type {string} */
 const offcanvasComponent = "Offcanvas";
-//#endregion
-//#region src/strings/dataBsTarget.ts
+// src/strings/dataBsTarget.ts
 /**
 * Global namespace for most components `target` option.
 */
 const dataBsTarget = "data-bs-target";
-//#endregion
-//#region src/strings/dataBsParent.ts
+// src/strings/dataBsParent.ts
 /**
 * Global namespace for most components `parent` option.
 */
 const dataBsParent = "data-bs-parent";
-//#endregion
-//#region src/strings/dataBsContainer.ts
+// src/strings/dataBsContainer.ts
 /**
 * Global namespace for most components `container` option.
 */
 const dataBsContainer = "data-bs-container";
-//#endregion
-//#region src/util/getTargetElement.ts
+// src/util/isEmptyAnchor.ts
+/**
+* Checks if an *event.target* or its parent has an `href="#"` value.
+* We need to prevent jumping around onclick, don't we?
+*
+* @param element the target element
+* @returns the query result
+*/
+const isEmptyAnchor = (element) => {
+	const parentAnchor = closest(element, "A");
+	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
+};
+// src/util/getTargetElement.ts
+/**
+* Resolves a selector-ish attribute value to an element, returning `null`
+* for invalid selectors (e.g. `href="#"`) instead of throwing.
+*
+* @param element the trigger element
+* @param att the attribute name
+* @param doc owner document of the trigger
+* @returns the resolved element or `null`
+*/
+const resolveTarget = (element, att, doc) => {
+	const attValue = getAttribute(element, att);
+	if (!attValue || att === "href" && isEmptyAnchor(element)) return null;
+	try {
+		return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
+	} catch {
+		return null;
+	}
+};
 /**
 * Returns the `Element` that THIS one targets
 * via `data-bs-target`, `href`, `data-bs-parent` or `data-bs-container`.
@@ -67,54 +82,49 @@ const getTargetElement = (element) => {
 		"href"
 	];
 	const doc = getDocument(element);
-	return targetAttr.map((att) => {
-		const attValue = getAttribute(element, att);
-		if (attValue) return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
-		return null;
-	}).filter((x) => x)[0];
+	return targetAttr.map((att) => resolveTarget(element, att, doc)).filter((x) => x)[0];
 };
-//#endregion
-//#region src/util/isVisible.ts
+// src/util/getTriggers.ts
 /**
-* @param element target
-* @returns the check result
+* Returns all toggle triggers in the document that target the given element.
+*
+* @param element the component element
+* @param selector toggle selector for the component
+* @returns trigger elements pointing at `element`
 */
-const isVisible = (element) => {
-	return isHTMLElement(element) && getElementStyle(element, "visibility") !== "hidden" && element.offsetParent !== null;
-};
-//#endregion
-//#region src/strings/fixedTopClass.ts
+const getTriggers = (element, selector) => [...querySelectorAll(selector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+// src/util/isVisible.ts
+var isVisible_default = isVisible;
+// src/strings/fixedTopClass.ts
 /**
 * Global namespace for components `fixed-top` class.
 */
 const fixedTopClass = "fixed-top";
-//#endregion
-//#region src/strings/fixedBottomClass.ts
+// src/strings/fixedBottomClass.ts
 /**
 * Global namespace for components `fixed-bottom` class.
 */
 const fixedBottomClass = "fixed-bottom";
-//#endregion
-//#region src/strings/stickyTopClass.ts
+// src/strings/stickyTopClass.ts
 /**
 * Global namespace for components `sticky-top` class.
 */
 const stickyTopClass = "sticky-top";
-//#endregion
-//#region src/strings/positionStickyClass.ts
+// src/strings/positionStickyClass.ts
 /**
 * Global namespace for components `position-sticky` class.
 */
 const positionStickyClass = "position-sticky";
-//#endregion
-//#region src/util/scrollbar.ts
-const getFixedItems = (parent) => [
-	...getElementsByClassName(fixedTopClass, parent),
-	...getElementsByClassName(fixedBottomClass, parent),
-	...getElementsByClassName(stickyTopClass, parent),
-	...getElementsByClassName(positionStickyClass, parent),
-	...getElementsByClassName("is-fixed", parent)
-];
+// src/util/scrollbar.ts
+const fixedItemsSelector = [
+	fixedTopClass,
+	fixedBottomClass,
+	stickyTopClass,
+	positionStickyClass,
+	"is-fixed"
+].map((c) => `.${c}`).join(",");
+const stickyClasses = [stickyTopClass, positionStickyClass];
+const getFixedItems = (parent) => [...querySelectorAll(fixedItemsSelector, parent)];
 /**
 * Removes *padding* and *overflow* from the `<body>`
 * and all spacing from fixed items.
@@ -153,11 +163,12 @@ const measureScrollbar = (element) => {
 *
 * @param element the target modal/offcanvas
 * @param overflow body does overflow or not
+* @param scrollbarWidth pre-measured scrollbar width to skip a re-measure
 */
-const setScrollbar = (element, overflow) => {
+const setScrollbar = (element, overflow, scrollbarWidth) => {
 	const bd = getDocumentBody(element);
 	const bodyPad = parseInt(getElementStyle(bd, "paddingRight"), 10);
-	const sbWidth = getElementStyle(bd, "overflow") === "hidden" && bodyPad ? 0 : measureScrollbar(element);
+	const sbWidth = getElementStyle(bd, "overflow") === "hidden" && bodyPad ? 0 : scrollbarWidth ?? measureScrollbar(element);
 	const fixedItems = getFixedItems(bd);
 	if (!overflow) return;
 	setElementStyle(bd, {
@@ -165,18 +176,29 @@ const setScrollbar = (element, overflow) => {
 		paddingRight: `${bodyPad + sbWidth}px`
 	});
 	if (!fixedItems.length) return;
-	fixedItems.forEach((fixed) => {
-		const itemPadValue = getElementStyle(fixed, "paddingRight");
-		fixed.style.paddingRight = `${parseInt(itemPadValue, 10) + sbWidth}px`;
-		if (["sticky-top", "position-sticky"].some((c) => hasClass(fixed, c))) {
-			const itemMValue = getElementStyle(fixed, "marginRight");
-			fixed.style.marginRight = `${parseInt(itemMValue, 10) - sbWidth}px`;
-		}
+	fixedItems.map((fixed) => {
+		const isSticky = stickyClasses.some((c) => hasClass(fixed, c));
+		return {
+			fixed,
+			pad: parseInt(getElementStyle(fixed, "paddingRight"), 10) + sbWidth,
+			margin: isSticky ? parseInt(getElementStyle(fixed, "marginRight"), 10) - sbWidth : null
+		};
+	}).forEach(({ fixed, pad, margin }) => {
+		fixed.style.paddingRight = `${pad}px`;
+		if (margin !== null) fixed.style.marginRight = `${margin}px`;
 	});
 };
-//#endregion
-//#region src/util/popupContainer.ts
-const popupContainer = createElement({
+// src/util/createHTMLElement.ts
+/**
+* `createElement` asserting a non-undefined result. Centralizes the cast
+* shorty's `T | undefined` return otherwise forces at every call site.
+*
+* @param param tag name or attribute object
+* @returns the new element
+*/
+const createHTMLElement = (param) => createElement(param);
+// src/util/popupContainer.ts
+const popupContainer = createHTMLElement({
 	tagName: "div",
 	className: "popup-container"
 });
@@ -201,24 +223,23 @@ const hasPopup = (target, customContainer) => {
 	const lookup = isNode(customContainer) && customContainer.nodeName !== "BODY" ? customContainer : popupContainer;
 	return isNode(target) && lookup.contains(target);
 };
-//#endregion
-//#region src/strings/fadeClass.ts
+// src/strings/fadeClass.ts
 /**
 * Global namespace for most components `fade` class.
 */
 const fadeClass = "fade";
-//#endregion
-//#region src/strings/modalString.ts
+// src/strings/modalString.ts
 /** @type {string} */
 const modalString = "modal";
-//#endregion
-//#region src/util/backdrop.ts
+// src/util/backdrop.ts
 const backdropString = "backdrop";
 const modalBackdropClass = `${modalString}-${backdropString}`;
 const offcanvasBackdropClass = `${offcanvasString}-${backdropString}`;
 const modalActiveSelector = `.${modalString}.${showClass}`;
 const offcanvasActiveSelector = `.${offcanvasString}.${showClass}`;
-const overlay = createElement("div");
+const overlay = createHTMLElement("div");
+/** The element most recently opened with an overlay, if still open. */
+let currentOpenElement = null;
 /**
 * Returns the current active modal / offcancas element.
 *
@@ -226,6 +247,7 @@ const overlay = createElement("div");
 * @returns the requested element
 */
 const getCurrentOpen = (element) => {
+	if (currentOpenElement?.isConnected && hasClass(currentOpenElement, "show")) return currentOpenElement;
 	return querySelector(`${modalActiveSelector},${offcanvasActiveSelector}`, getDocument(element));
 };
 /**
@@ -250,6 +272,7 @@ const toggleOverlayType = (isModal) => {
 const appendOverlay = (element, hasFade, isModal) => {
 	toggleOverlayType(isModal);
 	appendPopup(overlay, getDocumentBody(element));
+	currentOpenElement = element;
 	if (hasFade) addClass(overlay, fadeClass);
 };
 /**
@@ -279,8 +302,7 @@ const removeOverlay = (element) => {
 		resetScrollbar(element);
 	}
 };
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -289,11 +311,9 @@ const removeOverlay = (element) => {
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -336,8 +356,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/offcanvas.ts
+// src/components/offcanvas.ts
 const offcanvasSelector = `.${offcanvasString}`;
 const offcanvasToggleSelector = `[${dataBsToggle}="${offcanvasString}"]`;
 const offcanvasDismissSelector = `[${dataBsDismiss}="${offcanvasString}"]`;
@@ -356,10 +375,19 @@ const getOffcanvasInstance = (element) => getInstance(element, offcanvasComponen
 * An `Offcanvas` initialization callback.
 */
 const offcanvasInitCallback = (element) => new Offcanvas(element);
-const showOffcanvasEvent = createCustomEvent(`show.bs.${offcanvasString}`);
-const shownOffcanvasEvent = createCustomEvent(`shown.bs.${offcanvasString}`);
-const hideOffcanvasEvent = createCustomEvent(`hide.bs.${offcanvasString}`);
-const hiddenOffcanvasEvent = createCustomEvent(`hidden.bs.${offcanvasString}`);
+/** Returns a fresh `show.bs.offcanvas` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showOffcanvasEvent = (props) => createCustomEvent(`show.bs.${offcanvasString}`, props);
+/** Returns a fresh `shown.bs.offcanvas` event. */
+const shownOffcanvasEvent = (props) => createCustomEvent(`shown.bs.${offcanvasString}`, props);
+/** Returns a fresh `hide.bs.offcanvas` event. */
+const hideOffcanvasEvent = (props) => createCustomEvent(`hide.bs.${offcanvasString}`, props);
+/** Returns a fresh `hidden.bs.offcanvas` event. */
+const hiddenOffcanvasEvent = (props) => createCustomEvent(`hidden.bs.${offcanvasString}`, props);
+/** The related target of the last `show()` call, per instance. */
+const showRelatedTargets = /* @__PURE__ */ new WeakMap();
+/** Timer key for the deferred `show()` (overlay delay). */
+const offcanvasShowKey = "offcanvasShow";
 /**
 * Sets additional style for the `<body>` and other elements
 * when showing an offcanvas to the user.
@@ -369,7 +397,7 @@ const hiddenOffcanvasEvent = createCustomEvent(`hidden.bs.${offcanvasString}`);
 const setOffCanvasScrollbar = (self) => {
 	const { element } = self;
 	const { clientHeight, scrollHeight } = getDocumentElement(element);
-	setScrollbar(element, clientHeight !== scrollHeight);
+	setScrollbar(element, clientHeight !== scrollHeight, measureScrollbar(element));
 };
 /**
 * Toggles on/off the listeners of the events that close the offcanvas.
@@ -437,14 +465,13 @@ const offcanvasDismissHandler = (e) => {
 	const offCanvasDismiss = querySelector(offcanvasDismissSelector, element);
 	const self = getOffcanvasInstance(element);
 	if (!self) return;
-	const { options, triggers } = self;
+	const { options } = self;
 	const { backdrop } = options;
 	const trigger = closest(target, offcanvasToggleSelector);
 	const selection = getDocument(element).getSelection();
 	if (overlay.contains(target) && backdrop === "static") return;
-	const isOwnTrigger = triggers.includes(target);
 	const isOwnTarget = offCanvasDismiss?.contains(target) || false;
-	if (!(selection && selection.toString().length) && (!element.contains(target) && backdrop && (!trigger || isOwnTrigger) || isOwnTarget)) {
+	if (!(selection && selection.toString().length) && (!element.contains(target) && backdrop && !trigger || isOwnTarget)) {
 		self.relatedTarget = offCanvasDismiss && isOwnTarget ? offCanvasDismiss : void 0;
 		self.hide();
 	}
@@ -476,7 +503,7 @@ const showOffcanvasComplete = (self) => {
 	removeAttribute(element, ariaHidden);
 	setAttribute(element, ariaModal, "true");
 	setAttribute(element, "role", "dialog");
-	dispatchEvent(element, shownOffcanvasEvent);
+	dispatchEvent(element, shownOffcanvasEvent({ relatedTarget: self.relatedTarget }));
 	toggleOffCanvasDismiss(self, true);
 	focus(element);
 	toggleFocusTrap(element);
@@ -492,10 +519,10 @@ const hideOffcanvasComplete = (self) => {
 	removeAttribute(element, ariaModal);
 	removeAttribute(element, "role");
 	setElementStyle(element, { visibility: "" });
-	const visibleTrigger = showOffcanvasEvent.relatedTarget || triggers.find(isVisible);
+	const visibleTrigger = showRelatedTargets.get(self) || triggers.find(isVisible_default);
 	if (visibleTrigger) focus(visibleTrigger);
 	removeOverlay(element);
-	dispatchEvent(element, hiddenOffcanvasEvent);
+	dispatchEvent(element, hiddenOffcanvasEvent({ relatedTarget: self.relatedTarget }));
 	removeClass(element, offcanvasTogglingClass);
 	toggleFocusTrap(element);
 	if (!getCurrentOpen(element)) toggleOffCanvasDismiss(self);
@@ -512,7 +539,7 @@ var Offcanvas = class extends BaseComponent {
 	constructor(target, config) {
 		super(target, config);
 		const { element } = this;
-		this.triggers = [...querySelectorAll(offcanvasToggleSelector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+		this.triggers = getTriggers(element, offcanvasToggleSelector);
 		this.relatedTarget = void 0;
 		this._toggleEventListeners(true);
 	}
@@ -538,10 +565,10 @@ var Offcanvas = class extends BaseComponent {
 		const { element, options, relatedTarget } = this;
 		let overlayDelay = 0;
 		if (hasClass(element, "show")) return;
-		showOffcanvasEvent.relatedTarget = relatedTarget || void 0;
-		shownOffcanvasEvent.relatedTarget = relatedTarget || void 0;
-		dispatchEvent(element, showOffcanvasEvent);
-		if (showOffcanvasEvent.defaultPrevented) return;
+		const showEvent = showOffcanvasEvent({ relatedTarget: relatedTarget || void 0 });
+		showRelatedTargets.set(this, relatedTarget || void 0);
+		dispatchEvent(element, showEvent);
+		if (showEvent.defaultPrevented) return;
 		const currentOpen = getCurrentOpen(element);
 		if (currentOpen && currentOpen !== element) {
 			const that = getOffcanvasInstance(currentOpen) || getInstance(currentOpen, "Modal");
@@ -552,7 +579,7 @@ var Offcanvas = class extends BaseComponent {
 			else toggleOverlayType();
 			overlayDelay = getElementTransitionDuration(overlay);
 			showOverlay();
-			setTimeout(() => beforeOffcanvasShow(this), overlayDelay);
+			Timer.set(element, () => beforeOffcanvasShow(this), overlayDelay, offcanvasShowKey);
 		} else {
 			beforeOffcanvasShow(this);
 			if (currentOpen && hasClass(overlay, "show")) hideOverlay();
@@ -561,11 +588,11 @@ var Offcanvas = class extends BaseComponent {
 	/** Hides the offcanvas from the user. */
 	hide() {
 		const { element, relatedTarget } = this;
+		Timer.clear(element, offcanvasShowKey);
 		if (!hasClass(element, "show")) return;
-		hideOffcanvasEvent.relatedTarget = relatedTarget || void 0;
-		hiddenOffcanvasEvent.relatedTarget = relatedTarget || void 0;
-		dispatchEvent(element, hideOffcanvasEvent);
-		if (hideOffcanvasEvent.defaultPrevented) return;
+		const hideEvent = hideOffcanvasEvent({ relatedTarget: relatedTarget || void 0 });
+		dispatchEvent(element, hideEvent);
+		if (hideEvent.defaultPrevented) return;
 		addClass(element, offcanvasTogglingClass);
 		removeClass(element, showClass);
 		beforeOffcanvasHide(this);
@@ -586,14 +613,18 @@ var Offcanvas = class extends BaseComponent {
 	dispose() {
 		const { element } = this;
 		const isOpen = hasClass(element, showClass);
-		const callback = () => setTimeout(() => super.dispose(), 1);
+		showRelatedTargets.delete(this);
+		Timer.clear(element, offcanvasShowKey);
+		const callback = () => Timer.set(element, () => {
+			Timer.clear(element, offcanvasShowKey);
+			super.dispose();
+		}, 1, offcanvasShowKey);
 		this.hide();
 		this._toggleEventListeners();
 		if (isOpen) emulateTransitionEnd(element, callback);
 		else callback();
 	}
 };
-//#endregion
 export { Offcanvas as default };
 
 //# sourceMappingURL=offcanvas.mjs.map

@@ -1,19 +1,8 @@
-/*!
-* Bootstrap Native ESM v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import { MouseEvent, PointerEvent, TouchEvent } from "@thednp/shorty";
 import PositionObserver from "@thednp/position-observer";
-
-//#region src/interface/baseComponent.d.ts
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -31,13 +20,20 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/components/alert.d.ts
+/**
+ * Static method which returns an existing `Alert` instance associated
+ * to a target `Element`.
+ */
+declare const getAlertInstance: (element: Element) => Alert | null;
+/**
+ * An `Alert` initialization callback.
+ */
+declare const alertInitCallback: (element: Element) => Alert;
 /** Creates a new Alert instance. */
 declare class Alert extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Alert;
-  static getInstance: (element: Element) => Alert | null;
+  static init: typeof alertInitCallback;
+  static getInstance: typeof getAlertInstance;
   dismiss: HTMLElement | null;
   constructor(target: Element | string);
   /** Returns component name string. */
@@ -54,16 +50,26 @@ declare class Alert extends BaseComponent {
    * @param add when `true`, event listener is added
    */
   _toggleEventListeners: (add?: boolean) => void;
-  /** Remove the component from target element. */
+  /**
+   * Remove the component from target element.
+   * Note: unlike `close()` (which dismisses and removes the element),
+   * `dispose()` only detaches listeners and unregisters the instance;
+   * the element itself stays in the DOM.
+   */
   dispose(): void;
 }
-//#endregion
-//#region src/components/button.d.ts
+/**
+ * Static method which returns an existing `Button` instance associated
+ * to a target `Element`.
+ */
+declare const getButtonInstance: (element: Element) => Button | null;
+/** A `Button` initialization callback. */
+declare const buttonInitCallback: (element: Element) => Button;
 /** Creates a new `Button` instance. */
 declare class Button extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Button;
-  static getInstance: (element: Element) => Button | null;
+  static init: typeof buttonInitCallback;
+  static getInstance: typeof getButtonInstance;
   isActive: boolean;
   element: HTMLElement;
   /**
@@ -89,26 +95,35 @@ declare class Button extends BaseComponent {
   /** Removes the `Button` component from the target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/carousel.d.ts
 interface CarouselOptions extends BaseOptions {
   pause: boolean | "hover";
   keyboard: boolean;
   touch: boolean;
   interval: number | boolean;
 }
-//#endregion
-//#region src/components/carousel.d.ts
+/**
+ * Static method which returns an existing `Carousel` instance associated
+ * to a target `Element`.
+ */
+declare const getCarouselInstance: (element: Element) => Carousel | null;
+/**
+ * A `Carousel` initialization callback.
+ */
+declare const carouselInitCallback: (element: Element) => Carousel;
 /** Creates a new `Carousel` instance. */
 declare class Carousel extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Carousel;
-  static getInstance: (element: Element) => Carousel | null;
+  static init: typeof carouselInitCallback;
+  static getInstance: typeof getCarouselInstance;
   element: HTMLElement;
   options: CarouselOptions;
   direction: "right" | "left";
   index: number;
   isTouch: boolean;
+  dragStartX: number;
+  dragCurrentX: number;
+  dragEndX: number;
+  dragHadSelection: boolean;
   slides: HTMLCollectionOf<HTMLElement>;
   controls: HTMLElement[];
   indicator: HTMLElement | null;
@@ -157,18 +172,23 @@ declare class Carousel extends BaseComponent {
   /** Remove `Carousel` component from target. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/collapse.d.ts
 interface CollapseOptions extends BaseOptions {
   parent: string | HTMLElement | null;
 }
-//#endregion
-//#region src/components/collapse.d.ts
+/**
+ * Static method which returns an existing `Collapse` instance associated
+ * to a target `Element`.
+ */
+declare const getCollapseInstance: (element: Element) => Collapse | null;
+/**
+ * A `Collapse` initialization callback.
+ */
+declare const collapseInitCallback: (element: Element) => Collapse;
 /** Returns a new `Colapse` instance. */
 declare class Collapse extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Collapse;
-  static getInstance: (element: Element) => Collapse | null;
+  static init: typeof collapseInitCallback;
+  static getInstance: typeof getCollapseInstance;
   element: HTMLElement;
   options: CollapseOptions;
   parent: Element | null;
@@ -203,19 +223,24 @@ declare class Collapse extends BaseComponent {
   /** Remove the `Collapse` component from the target `Element`. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/dropdown.d.ts
 interface DropdownOptions extends BaseOptions {
   offset: number;
-  display: string | "dynamic" | "static";
+  display: "dynamic" | "static";
 }
-//#endregion
-//#region src/components/dropdown.d.ts
+/**
+ * Static method which returns an existing `Dropdown` instance associated
+ * to a target `Element`.
+ */
+declare const getDropdownInstance: (element: Element) => Dropdown | null;
+/**
+ * A `Dropdown` initialization callback.
+ */
+declare const dropdownInitCallback: (element: Element) => Dropdown;
 /** Returns a new Dropdown instance. */
 declare class Dropdown extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Dropdown;
-  static getInstance: (element: Element) => Dropdown | null;
+  static init: typeof dropdownInitCallback;
+  static getInstance: typeof getDropdownInstance;
   element: HTMLElement;
   options: DropdownOptions;
   open: boolean;
@@ -253,26 +278,31 @@ declare class Dropdown extends BaseComponent {
   /** Removes the `Dropdown` component from the target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/modal.d.ts
 interface ModalOptions extends BaseOptions {
   backdrop: boolean | "static";
   keyboard: boolean;
 }
-//#endregion
-//#region src/components/modal.d.ts
+/**
+ * Static method which returns an existing `Modal` instance associated
+ * to a target `Element`.
+ */
+declare const getModalInstance: (element: Element) => Modal | null;
+/**
+ * A `Modal` initialization callback.
+ */
+declare const modalInitCallback: (element: Element) => Modal;
 /** Returns a new `Modal` instance. */
 declare class Modal extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Modal;
-  static getInstance: (element: Element) => Modal | null;
+  static init: typeof modalInitCallback;
+  static getInstance: typeof getModalInstance;
   element: HTMLElement;
   options: ModalOptions;
   modalDialog: HTMLElement;
   triggers: HTMLElement[];
   isStatic: boolean;
   hasFade: boolean;
-  relatedTarget: EventTarget & HTMLElement | null;
+  relatedTarget: (EventTarget & HTMLElement) | null;
   _observer: ResizeObserver;
   /**
    * @param target usually the `.modal` element
@@ -309,23 +339,28 @@ declare class Modal extends BaseComponent {
   /** Removes the `Modal` component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/offcanvas.d.ts
 interface OffcanvasOptions extends BaseOptions {
   backdrop: boolean | "static";
   keyboard: boolean;
 }
-//#endregion
-//#region src/components/offcanvas.d.ts
+/**
+ * Static method which returns an existing `Offcanvas` instance associated
+ * to a target `Element`.
+ */
+declare const getOffcanvasInstance: (element: Element) => Offcanvas | null;
+/**
+ * An `Offcanvas` initialization callback.
+ */
+declare const offcanvasInitCallback: (element: Element) => Offcanvas;
 /** Returns a new `Offcanvas` instance. */
 declare class Offcanvas extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Offcanvas;
-  static getInstance: (element: Element) => Offcanvas | null;
+  static init: typeof offcanvasInitCallback;
+  static getInstance: typeof getOffcanvasInstance;
   element: HTMLElement;
   options: OffcanvasOptions;
   triggers: HTMLElement[];
-  relatedTarget: EventTarget & HTMLElement | undefined;
+  relatedTarget: (EventTarget & HTMLElement) | undefined;
   /**
    * @param target usually an `.offcanvas` element
    * @param config instance options
@@ -359,8 +394,6 @@ declare class Offcanvas extends BaseComponent {
   /** Removes the `Offcanvas` from the target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/tooltip.d.ts
 interface TooltipOptions extends BaseOptions {
   template: string | HTMLElement;
   title: string | HTMLElement;
@@ -374,14 +407,21 @@ interface TooltipOptions extends BaseOptions {
   dismissible: boolean;
   btnClose: string | HTMLElement;
 }
-//#endregion
-//#region src/components/tooltip.d.ts
+/**
+ * Static method which returns an existing `Tooltip` instance associated
+ * to a target `Element`.
+ */
+declare const getTooltipInstance: (element: Element) => Tooltip | null;
+/**
+ * A `Tooltip` initialization callback.
+ */
+declare const tooltipInitCallback: (element: Element) => Tooltip;
 /** Creates a new `Tooltip` instance. */
 declare class Tooltip extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Tooltip;
-  static getInstance: (element: Element) => Tooltip | null;
-  static styleTip: (self: Tooltip) => void;
+  static init: typeof tooltipInitCallback;
+  static getInstance: typeof getTooltipInstance;
+  static styleTip: typeof styleTip;
   element: Element & HTMLOrSVGElement;
   options: TooltipOptions;
   btn?: HTMLElement;
@@ -429,9 +469,7 @@ declare class Tooltip extends BaseComponent {
    * @this {Tooltip}
    * @param {TouchEvent} e the `Event` object
    */
-  handleTouch: ({
-    target
-  }: TouchEvent) => void;
+  handleTouch: ({ target }: TouchEvent) => void;
   /**
    * Toggles on/off the `Tooltip` event listeners.
    *
@@ -441,22 +479,33 @@ declare class Tooltip extends BaseComponent {
   /** Removes the `Tooltip` from the target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/popover.d.ts
+/**
+ * Style popovers and tooltips.
+ *
+ * @param self the `Popover` / `Tooltip` instance
+ */
+declare const styleTip: (self: Tooltip) => void;
 interface PopoverOptions extends TooltipOptions {
   title: string | HTMLElement;
   content: string | HTMLElement;
   btnClose: string | HTMLElement;
   dismissible: boolean;
 }
-//#endregion
-//#region src/components/popover.d.ts
+/**
+ * Static method which returns an existing `Popover` instance associated
+ * to a target `Element`.
+ */
+declare const getPopoverInstance: (element: Element) => Popover | null;
+/**
+ * A `Popover` initialization callback.
+ */
+declare const popoverInitCallback: (element: Element) => Popover;
 /** Returns a new `Popover` instance. */
 declare class Popover extends Tooltip {
   static selector: string;
-  static init: (element: Element) => Popover;
-  static getInstance: (element: Element) => Popover | null;
-  static styleTip: (self: Tooltip) => void;
+  static init: typeof popoverInitCallback;
+  static getInstance: typeof getPopoverInstance;
+  static styleTip: typeof styleTip;
   options: PopoverOptions;
   /**
    * @param target the target element
@@ -473,21 +522,26 @@ declare class Popover extends Tooltip {
   get defaults(): PopoverOptions;
   show: () => void;
 }
-//#endregion
-//#region src/interface/scrollspy.d.ts
 interface ScrollSpyOptions extends BaseOptions {
   offset: number;
   target: HTMLElement | string;
   threshold: number | number[];
   rootMargin: string;
 }
-//#endregion
-//#region src/components/scrollspy.d.ts
+/**
+ * Static method which returns an existing `ScrollSpy` instance associated
+ * to a target `Element`.
+ */
+declare const getScrollSpyInstance: (element: Element) => ScrollSpy | null;
+/**
+ * A `ScrollSpy` initialization callback.
+ */
+declare const scrollspyInitCallback: (element: Element) => ScrollSpy;
 /** Returns a new `ScrollSpy` instance. */
 declare class ScrollSpy extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => ScrollSpy;
-  static getInstance: (element: Element) => ScrollSpy | null;
+  static init: typeof scrollspyInitCallback;
+  static getInstance: typeof getScrollSpyInstance;
   element: HTMLElement;
   options: ScrollSpyOptions;
   target: HTMLElement;
@@ -495,6 +549,8 @@ declare class ScrollSpy extends BaseComponent {
   _itemsLength: number;
   _activeItem: HTMLElement | null;
   _observables: Map<HTMLElement, HTMLElement>;
+  _linksLength?: number;
+  _lastScrollTop?: number;
   _observer: PositionObserver;
   /**
    * @param target the target element
@@ -527,13 +583,18 @@ declare class ScrollSpy extends BaseComponent {
   /** Removes `ScrollSpy` from the target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/components/tab.d.ts
+/**
+ * Static method which returns an existing `Tab` instance associated
+ * to a target `Element`.
+ */
+declare const getTabInstance: (element: Element) => Tab | null;
+/** A `Tab` initialization callback. */
+declare const tabInitCallback: (element: Element) => Tab;
 /** Creates a new `Tab` instance. */
 declare class Tab extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Tab;
-  static getInstance: (element: Element) => Tab | null;
+  static init: typeof tabInitCallback;
+  static getInstance: typeof getTabInstance;
   element: HTMLElement;
   nav: HTMLElement | null;
   content: HTMLElement | null;
@@ -557,20 +618,25 @@ declare class Tab extends BaseComponent {
   /** Removes the `Tab` component from the target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/toast.d.ts
 interface ToastOptions extends BaseOptions {
   animation: boolean;
   autohide: boolean;
   delay: number;
 }
-//#endregion
-//#region src/components/toast.d.ts
+/**
+ * Static method which returns an existing `Toast` instance associated
+ * to a target `Element`.
+ */
+declare const getToastInstance: (element: Element) => Toast | null;
+/**
+ * A `Toast` initialization callback.
+ */
+declare const toastInitCallback: (element: Element) => Toast;
 /** Creates a new `Toast` instance. */
 declare class Toast extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Toast;
-  static getInstance: (element: Element) => Toast | null;
+  static init: typeof toastInitCallback;
+  static getInstance: typeof getToastInstance;
   element: HTMLElement;
   options: ToastOptions;
   dismiss: HTMLElement | null;
@@ -610,20 +676,17 @@ declare class Toast extends BaseComponent {
   /** Removes the `Toast` component from the target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/util/init.d.ts
 /**
  * Initialize all BSN components for a target container.
  *
  * @param context parent `Node`
  */
-declare const initCallback: (context?: ParentNode) => void;
+export declare const initCallback: (context?: ParentNode) => void;
 /**
  * Remove all BSN components for a target container.
  *
  * @param context parent `Node`
  */
-declare const removeDataAPI: (context?: ParentNode) => void;
-//#endregion
-export { Alert, Button, Carousel, Collapse, Dropdown, Modal, Offcanvas, Popover, ScrollSpy, Tab, Toast, Tooltip, initCallback, removeDataAPI };
-//# sourceMappingURL=index.d.ts.map
+export declare const removeDataAPI: (context?: ParentNode) => void;
+export { Alert, Button, Carousel, Collapse, Dropdown, Modal, Offcanvas, Popover, ScrollSpy, Tab, Toast, Tooltip };
+//# sourceMappingURL=index.d.mts.map

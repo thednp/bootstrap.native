@@ -17,6 +17,13 @@ import Tooltip from "../components/tooltip";
 import type { TooltipEvent } from "../interface/tooltip";
 import type { PopoverEvent } from "../interface/popover";
 
+const tipClassesRegex = /\b(top|bottom|start|end)+/;
+const horizontals = ["left", "right"];
+const verticals = ["top", "bottom"];
+
+/** Last applied placement+position per instance, for change-gated dispatch. */
+const lastApplied = new WeakMap<Tooltip, string>();
+
 /**
  * Style popovers and tooltips.
  *
@@ -24,7 +31,6 @@ import type { PopoverEvent } from "../interface/popover";
  */
 const styleTip = (self: Tooltip) => {
   requestAnimationFrame(() => {
-    const tipClasses = /\b(top|bottom|start|end)+/;
     const { element, tooltip, container, offsetParent, options, arrow } = self;
 
     // istanbul ignore if @preserve
@@ -32,6 +38,8 @@ const styleTip = (self: Tooltip) => {
     const RTL = isRTL(element);
     const { x: scrollLeft, y: scrollTop } = getNodeScroll(offsetParent);
 
+    // reset styles first (tip + arrow in one write phase), then read
+    // everything consecutively, so forced layouts happen at most once
     // reset tooltip style (top: 0, left: 0 works best)
     setElementStyle(tooltip, {
       top: "",
@@ -39,15 +47,26 @@ const styleTip = (self: Tooltip) => {
       right: "",
       bottom: "",
     });
+    // reset arrow style
+    setElementStyle(arrow as HTMLElement, {
+      top: "",
+      left: "",
+      right: "",
+      bottom: "",
+    });
+
     const { offsetWidth: tipWidth, offsetHeight: tipHeight } = tooltip;
-    const { clientWidth: htmlcw, clientHeight: htmlch, offsetWidth: htmlow } =
-      getDocumentElement(element);
+    const arrowWidth = arrow.offsetWidth || 0;
+    const arrowHeight = arrow.offsetHeight || 0;
+    const arrowAdjust = arrowWidth / 2;
+    const {
+      clientWidth: htmlcw,
+      clientHeight: htmlch,
+      offsetWidth: htmlow,
+    } = getDocumentElement(element);
     let { placement } = options;
     const { clientWidth: parentCWidth, offsetWidth: parentOWidth } = container;
-    const parentPosition = getElementStyle(
-      container,
-      "position",
-    );
+    const parentPosition = getElementStyle(container, "position");
     const fixedParent = parentPosition === "fixed";
     const scrollbarWidth = fixedParent
       ? Math.abs(parentCWidth - parentOWidth)
@@ -64,25 +83,14 @@ const styleTip = (self: Tooltip) => {
       left: elemRectLeft,
       right: elemRectRight,
       top: elemRectTop,
-    } = observerEntry?.boundingClientRect ||
-      getBoundingClientRect(element, true);
+    } = observerEntry?.boundingClientRect || getBoundingClientRect(element, true);
 
-    const {
-      x: elemOffsetLeft,
-      y: elemOffsetTop,
-    } = getRectRelativeToOffsetParent(
+    const { x: elemOffsetLeft, y: elemOffsetTop } = getRectRelativeToOffsetParent(
       element,
       offsetParent,
       { x: scrollLeft, y: scrollTop },
     );
 
-    // reset arrow style
-    setElementStyle(arrow as HTMLElement, {
-      top: "",
-      left: "",
-      right: "",
-      bottom: "",
-    });
     let topPosition: number | string = 0;
     let bottomPosition: number | string = "";
     let leftPosition: number | string = 0;
@@ -91,20 +99,11 @@ const styleTip = (self: Tooltip) => {
     let arrowLeft: number | string = "";
     let arrowRight: number | string = "";
 
-    const arrowWidth = arrow.offsetWidth || 0;
-    const arrowHeight = arrow.offsetHeight || 0;
-    const arrowAdjust = arrowWidth / 2;
-
     // check placement
     let topExceed = elemRectTop - tipHeight - arrowHeight < 0;
-    let bottomExceed =
-      elemRectTop + tipHeight + elemHeight + arrowHeight >= htmlch;
+    let bottomExceed = elemRectTop + tipHeight + elemHeight + arrowHeight >= htmlch;
     let leftExceed = elemRectLeft - tipWidth - arrowWidth < leftBoundry;
-    let rightExceed =
-      elemRectLeft + tipWidth + elemWidth + arrowWidth >= rightBoundry;
-
-    const horizontals = ["left", "right"];
-    const verticals = ["top", "bottom"];
+    let rightExceed = elemRectLeft + tipWidth + elemWidth + arrowWidth >= rightBoundry;
 
     topExceed = horizontals.includes(placement)
       ? elemRectTop + elemHeight / 2 - tipHeight / 2 - arrowHeight < 0
@@ -121,25 +120,21 @@ const styleTip = (self: Tooltip) => {
 
     // first remove side positions if both left and right limits are exceeded
     // we usually fall back to top|bottom
-    placement = horizontals.includes(placement) && leftExceed && rightExceed
-      ? "top"
-      : placement;
+    placement = horizontals.includes(placement) && leftExceed && rightExceed ? "top" : placement;
     // recompute placement
     placement = placement === "top" && topExceed ? "bottom" : placement;
     placement = placement === "bottom" && bottomExceed ? "top" : placement;
     placement = placement === "left" && leftExceed ? "right" : placement;
-    placement = placement === "right" && rightExceed
-      ? "left"
-      // istanbul ignore next @preserve
-      : placement;
+    placement =
+      placement === "right" && rightExceed
+        ? "left"
+        : // istanbul ignore next @preserve
+          placement;
 
     // update tooltip/popover class
     // istanbul ignore else @preserve
     if (!tooltip.className.includes(placement)) {
-      tooltip.className = tooltip.className.replace(
-        tipClasses,
-        tipClassPositions[placement],
-      );
+      tooltip.className = tooltip.className.replace(tipClassesRegex, tipClassPositions[placement]);
     }
 
     // compute tooltip / popover coordinates
@@ -213,13 +208,18 @@ const styleTip = (self: Tooltip) => {
         arrow.style.right = `${arrowRight}px`;
       }
     }
-    const updatedTooltipEvent = createCustomEvent<
-      Record<string, unknown>,
-      TooltipEvent | PopoverEvent
-    >(
-      `updated.bs.${toLowerCase(self.name)}`,
-    );
-    dispatchEvent(element, updatedTooltipEvent);
+    // dispatch the updated event only when the applied placement or
+    // position actually changed (observer ticks fire every frame)
+    const appliedKey = `${placement}|${topPosition}|${bottomPosition}|${leftPosition}|${rightPosition}`;
+
+    if (lastApplied.get(self) !== appliedKey) {
+      lastApplied.set(self, appliedKey);
+      const updatedTooltipEvent = createCustomEvent<
+        Record<string, unknown>,
+        TooltipEvent | PopoverEvent
+      >(`updated.bs.${toLowerCase(self.name)}`);
+      dispatchEvent(element, updatedTooltipEvent);
+    }
   });
 };
 

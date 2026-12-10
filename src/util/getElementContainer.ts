@@ -28,19 +28,20 @@ const getElementContainer = (element: Element) => {
     }
   }
 
-  const knownContainer = containers.find((c, i) => {
-    if (
-      ((getElementStyle(c, "position") !== "relative" ||
-        getElementStyle(c, "position") === "relative" &&
-          c.offsetHeight !== c.scrollHeight) &&
-        containers.slice(i + 1).every((r) =>
-          getElementStyle(r, "position") === "static"
-        ))
-    ) {
-      return c;
-    }
-    return null;
-  });
+  // read each ancestor's position once, then resolve in a single pass:
+  // a container qualifies when it is not relative (or is scrollable) and
+  // every ancestor above it is static
+  const positions = containers.map((c) => getElementStyle(c, "position"));
+  const suffixStatic: boolean[] = Array.from({ length: containers.length + 1 }, () => true);
+
+  for (let i = containers.length - 1; i >= 0; i -= 1) {
+    suffixStatic[i] = suffixStatic[i + 1] && positions[i] === "static";
+  }
+
+  const knownContainer = containers.find(
+    (c, i) =>
+      (positions[i] !== "relative" || c.offsetHeight !== c.scrollHeight) && suffixStatic[i + 1],
+  );
 
   // istanbul ignore next @preserve
   return knownContainer || getDocument(element).body;

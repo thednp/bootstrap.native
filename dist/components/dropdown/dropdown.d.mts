@@ -1,18 +1,8 @@
-/*!
-* Bootstrap Native Dropdown v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import PositionObserver from "@thednp/position-observer";
-
-//#region src/interface/baseComponent.d.ts
+import "@thednp/shorty";
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -30,19 +20,24 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/dropdown.d.ts
 interface DropdownOptions extends BaseOptions {
   offset: number;
-  display: string | "dynamic" | "static";
+  display: "dynamic" | "static";
 }
-//#endregion
-//#region src/components/dropdown.d.ts
+/**
+ * Static method which returns an existing `Dropdown` instance associated
+ * to a target `Element`.
+ */
+declare const getDropdownInstance: (element: Element) => Dropdown | null;
+/**
+ * A `Dropdown` initialization callback.
+ */
+declare const dropdownInitCallback: (element: Element) => Dropdown;
 /** Returns a new Dropdown instance. */
-declare class Dropdown extends BaseComponent {
+export default class Dropdown extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Dropdown;
-  static getInstance: (element: Element) => Dropdown | null;
+  static init: typeof dropdownInitCallback;
+  static getInstance: typeof getDropdownInstance;
   element: HTMLElement;
   options: DropdownOptions;
   open: boolean;
@@ -80,6 +75,5 @@ declare class Dropdown extends BaseComponent {
   /** Removes the `Dropdown` component from the target element. */
   dispose(): void;
 }
-//#endregion
-export { Dropdown as default };
+export {};
 //# sourceMappingURL=dropdown.d.mts.map

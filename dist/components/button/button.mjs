@@ -1,36 +1,24 @@
-/*!
-* Bootstrap Native Button v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectKeys, addClass, ariaPressed, getAttribute, getInstance, hasClass, isElement, isString, mouseclickEvent, normalizeOptions, querySelector, removeClass, setAttribute } from "@thednp/shorty";
+import { Data, ObjectKeys, ariaPressed, getAttribute, getInstance, hasClass, isElement, isString, mouseclickEvent, normalizeOptions, querySelector, setAttribute, toggleClass } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#region src/strings/activeClass.ts
+// src/strings/activeClass.ts
 /**
 * Global namespace for most components active class.
 */
 const activeClass = "active";
-//#endregion
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/buttonString.ts
+// src/strings/buttonString.ts
 /** @type {string} */
 const buttonString = "button";
-//#endregion
-//#region src/strings/buttonComponent.ts
+// src/strings/buttonComponent.ts
 /** @type {string} */
 const buttonComponent = "Button";
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -73,8 +61,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -83,8 +70,7 @@ var BaseComponent = class {
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/components/button.ts
+// src/components/button.ts
 const buttonSelector = `[${dataBsToggle}="${buttonString}"]`;
 /**
 * Static method which returns an existing `Button` instance associated
@@ -123,9 +109,9 @@ var Button = class extends BaseComponent {
 		if (e) e.preventDefault();
 		const { element, isActive } = this;
 		if (isDisabled(element)) return;
-		(isActive ? removeClass : addClass)(element, activeClass);
+		toggleClass(element, activeClass, !isActive);
 		setAttribute(element, ariaPressed, isActive ? "false" : "true");
-		this.isActive = hasClass(element, activeClass);
+		this.isActive = !isActive;
 	};
 	/**
 	* Toggles on/off the `click` event listener.
@@ -141,7 +127,6 @@ var Button = class extends BaseComponent {
 		super.dispose();
 	}
 };
-//#endregion
 export { Button as default };
 
 //# sourceMappingURL=button.mjs.map

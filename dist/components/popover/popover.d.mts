@@ -1,19 +1,8 @@
-/*!
-* Bootstrap Native Popover v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import { TouchEvent } from "@thednp/shorty";
 import PositionObserver from "@thednp/position-observer";
-
-//#region src/interface/baseComponent.d.ts
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -31,8 +20,6 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/tooltip.d.ts
 interface TooltipOptions extends BaseOptions {
   template: string | HTMLElement;
   title: string | HTMLElement;
@@ -46,14 +33,21 @@ interface TooltipOptions extends BaseOptions {
   dismissible: boolean;
   btnClose: string | HTMLElement;
 }
-//#endregion
-//#region src/components/tooltip.d.ts
+/**
+ * Static method which returns an existing `Tooltip` instance associated
+ * to a target `Element`.
+ */
+declare const getTooltipInstance: (element: Element) => Tooltip | null;
+/**
+ * A `Tooltip` initialization callback.
+ */
+declare const tooltipInitCallback: (element: Element) => Tooltip;
 /** Creates a new `Tooltip` instance. */
 declare class Tooltip extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Tooltip;
-  static getInstance: (element: Element) => Tooltip | null;
-  static styleTip: (self: Tooltip) => void;
+  static init: typeof tooltipInitCallback;
+  static getInstance: typeof getTooltipInstance;
+  static styleTip: typeof styleTip;
   element: Element & HTMLOrSVGElement;
   options: TooltipOptions;
   btn?: HTMLElement;
@@ -101,9 +95,7 @@ declare class Tooltip extends BaseComponent {
    * @this {Tooltip}
    * @param {TouchEvent} e the `Event` object
    */
-  handleTouch: ({
-    target
-  }: TouchEvent) => void;
+  handleTouch: ({ target }: TouchEvent) => void;
   /**
    * Toggles on/off the `Tooltip` event listeners.
    *
@@ -113,22 +105,33 @@ declare class Tooltip extends BaseComponent {
   /** Removes the `Tooltip` from the target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/popover.d.ts
+/**
+ * Style popovers and tooltips.
+ *
+ * @param self the `Popover` / `Tooltip` instance
+ */
+declare const styleTip: (self: Tooltip) => void;
 interface PopoverOptions extends TooltipOptions {
   title: string | HTMLElement;
   content: string | HTMLElement;
   btnClose: string | HTMLElement;
   dismissible: boolean;
 }
-//#endregion
-//#region src/components/popover.d.ts
+/**
+ * Static method which returns an existing `Popover` instance associated
+ * to a target `Element`.
+ */
+declare const getPopoverInstance: (element: Element) => Popover | null;
+/**
+ * A `Popover` initialization callback.
+ */
+declare const popoverInitCallback: (element: Element) => Popover;
 /** Returns a new `Popover` instance. */
-declare class Popover extends Tooltip {
+export default class Popover extends Tooltip {
   static selector: string;
-  static init: (element: Element) => Popover;
-  static getInstance: (element: Element) => Popover | null;
-  static styleTip: (self: Tooltip) => void;
+  static init: typeof popoverInitCallback;
+  static getInstance: typeof getPopoverInstance;
+  static styleTip: typeof styleTip;
   options: PopoverOptions;
   /**
    * @param target the target element
@@ -145,6 +148,5 @@ declare class Popover extends Tooltip {
   get defaults(): PopoverOptions;
   show: () => void;
 }
-//#endregion
-export { Popover as default };
+export {};
 //# sourceMappingURL=popover.d.mts.map

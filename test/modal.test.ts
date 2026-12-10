@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from 'vitest/browser';
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import getMarkup from "./fixtures/getMarkup.ts";
 import Modal from "../src/components/modal.ts";
 
@@ -9,10 +9,10 @@ describe("Modal Class Tests", () => {
   const wrapper = document.createElement("div");
   document.body.append(wrapper);
 
-  beforeEach( () => {
+  beforeEach(() => {
     wrapper.innerHTML = "";
-    const popContainer = document.body.querySelector('.popup-container');
-    if (popContainer) popContainer.innerHTML = '';
+    const popContainer = document.body.querySelector(".popup-container");
+    if (popContainer) popContainer.innerHTML = "";
   });
 
   it("Init without any parameters - throws error", () => {
@@ -35,14 +35,12 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
     const instance = Modal.init(element);
 
     await vi.waitFor(() => {
       expect(instance.element).to.equal(element);
-      expect(instance.name).to.equal('Modal');
+      expect(instance.name).to.equal("Modal");
       expect(instance.options).to.not.be.empty;
       expect(instance.defaults).to.not.be.undefined;
       expect(instance.version).to.not.be.undefined;
@@ -54,10 +52,8 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
     const instances = [] as Modal[];
-    const elements = container.querySelectorAll<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
-    elements.forEach(element => instances.push(Modal.init(element)));
+    const elements = container.querySelectorAll<HTMLElement>('[data-test="modal"]')!;
+    elements.forEach((element) => instances.push(Modal.init(element)));
 
     instances[0].toggle();
     instances[0].show(); // test SPAM
@@ -89,16 +85,41 @@ describe("Modal Class Tests", () => {
     }, 151);
   });
 
+  it("Adjusts padding but not margin on non-sticky fixed items", async () => {
+    const container = getMarkup("modal");
+    wrapper.append(container);
+    await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
+
+    // plain fixed item: padding adjusted, margin must stay untouched
+    const fixedTop = document.createElement("div");
+    fixedTop.className = "fixed-top";
+    wrapper.append(fixedTop);
+
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
+    const instance = Modal.init(element);
+
+    instance.show();
+    await vi.waitFor(() => {
+      expect(instance.element.className).to.contain("show");
+    }, 151);
+
+    expect(fixedTop.style.marginRight).to.equal("");
+
+    instance.hide();
+    await vi.waitFor(() => {
+      expect(instance.element.className).to.not.contain("show");
+    }, 151);
+    fixedTop.remove();
+  });
+
   it("Can be openeded / dismissed via click", async () => {
     const container = getMarkup("modal");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
-    const trigger = container.querySelector<HTMLAnchorElement>('[href="#myModal"]')!
-    const dismiss = element.querySelector<HTMLAnchorElement>('[data-bs-dismiss="modal"]')!
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
+    const trigger = container.querySelector<HTMLAnchorElement>('[href="#myModal"]')!;
+    const dismiss = element.querySelector<HTMLAnchorElement>('[data-bs-dismiss="modal"]')!;
     const instance = Modal.init(element);
 
     trigger.click();
@@ -107,8 +128,8 @@ describe("Modal Class Tests", () => {
     }, 51);
 
     // wait for events to be attached
-    await new Promise(res => setTimeout(res, 101));
-    element.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 2, clientY: 2 }));
+    await new Promise((res) => setTimeout(res, 101));
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 2, clientY: 2 }));
     await vi.waitFor(() => {
       expect(instance.element.className).to.not.contain("show");
     }, 51);
@@ -129,21 +150,19 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
-    const instance = new Modal(element, { backdrop: 'static' });
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
+    const instance = new Modal(element, { backdrop: "static" });
 
     instance.toggle();
     await vi.waitFor(() => {
       expect(instance.isStatic).to.be.true;
-      expect(instance.options.backdrop).to.equal('static');
+      expect(instance.options.backdrop).to.equal("static");
       expect(instance.element.className).to.contain("show");
     }, 51);
 
     // wait for events to be attached
-    await new Promise(res => setTimeout(res, 101));
-    element.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 2, clientY: 2 }));
+    await new Promise((res) => setTimeout(res, 101));
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 2, clientY: 2 }));
     await vi.waitFor(() => {
       expect(instance.element.className).to.contain("show");
     }, 51);
@@ -154,9 +173,7 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelectorAll<HTMLElement>(
-      '[data-test="modal"]',
-    )[1]!;
+    const element = container.querySelectorAll<HTMLElement>('[data-test="modal"]')[1]!;
     const win = element.ownerDocument.defaultView!;
     const instance = new Modal(element, { backdrop: true });
 
@@ -168,7 +185,7 @@ describe("Modal Class Tests", () => {
     }, 51);
 
     await page.viewport(320, 896);
-    win.dispatchEvent(new Event('resize', { bubbles: true }));
+    win.dispatchEvent(new Event("resize", { bubbles: true }));
     await vi.waitFor(() => {
       expect(instance.element.className).to.contain("show");
     }, 51);
@@ -186,9 +203,7 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
     const win = element.ownerDocument.defaultView!;
     const instance = new Modal(element, { backdrop: false });
 
@@ -198,8 +213,8 @@ describe("Modal Class Tests", () => {
     }, 51);
 
     // wait for events to be attached
-    await new Promise(res => setTimeout(res, 101));
-    win.document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Escape' }));
+    await new Promise((res) => setTimeout(res, 101));
+    win.document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, code: "Escape" }));
     await vi.waitFor(() => {
       expect(instance.element.className).to.not.contain("show");
     }, 51);
@@ -210,10 +225,8 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
-    element.classList.remove('fade');
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
+    element.classList.remove("fade");
     const instance = Modal.init(element);
 
     instance.dispose();
@@ -228,9 +241,7 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
     const instance = Modal.init(element);
 
     instance.show();
@@ -239,12 +250,12 @@ describe("Modal Class Tests", () => {
     }, 51);
 
     // wait for events to be attached
-    await new Promise(res => setTimeout(res, 101));
+    await new Promise((res) => setTimeout(res, 101));
     instance.dispose();
     await vi.waitFor(() => {
       expect(instance.element).to.be.undefined;
       expect(instance.options).to.be.undefined;
-      expect(element.className).to.not.contain('show');
+      expect(element.className).to.not.contain("show");
     }, 151);
   });
 
@@ -253,9 +264,7 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
     const instance = new Modal(element, { backdrop: false });
 
     instance.show();
@@ -264,27 +273,24 @@ describe("Modal Class Tests", () => {
     }, 51);
 
     // wait for events to be attached
-    await new Promise(res => setTimeout(res, 101));
+    await new Promise((res) => setTimeout(res, 101));
     instance.dispose();
     await vi.waitFor(() => {
       expect(instance.element).to.be.undefined;
       expect(instance.options).to.be.undefined;
       // expect(element.className).to.not.contain('show');
     }, 151);
-    await new Promise(res => setTimeout(res, 101));
+    await new Promise((res) => setTimeout(res, 101));
   });
-
 
   it("Can use focus trap", async () => {
     const container = getMarkup("modal");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
-    element.setAttribute('tabindex', '0');
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
+    element.setAttribute("tabindex", "0");
     const doc = element.ownerDocument!;
-    const dismiss = element.querySelector<HTMLAnchorElement>('[data-bs-dismiss="modal"]')!
+    const dismiss = element.querySelector<HTMLAnchorElement>('[data-bs-dismiss="modal"]')!;
     const instance = new Modal(element);
 
     instance.show();
@@ -294,10 +300,12 @@ describe("Modal Class Tests", () => {
 
     dismiss.focus();
     new Array(6).forEach(() => {
-      element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Tab' }));
+      element.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, code: "Tab" }));
     });
     new Array(6).forEach(() => {
-      element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Tab', shiftKey: true }));
+      element.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, code: "Tab", shiftKey: true }),
+      );
     });
 
     expect(instance.element).to.contain(doc.activeElement);
@@ -308,9 +316,7 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
     const instance = Modal.init(element);
 
     element.addEventListener("hide.bs.modal", function (e) {
@@ -335,9 +341,7 @@ describe("Modal Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="modal"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="modal"]')!;
     const instance = Modal.init(element);
 
     element.addEventListener("show.bs.modal", function (e) {

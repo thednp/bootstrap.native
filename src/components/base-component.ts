@@ -47,9 +47,10 @@ export default class BaseComponent {
     }
 
     this.element = element;
-    this.options = this.defaults && ObjectKeys(this.defaults).length
-      ? normalizeOptions(element, this.defaults, config || {}, "bs")
-      : /* istanbul ignore next @preserve */ {};
+    this.options =
+      this.defaults && ObjectKeys(this.defaults).length
+        ? normalizeOptions(element, this.defaults, config || {}, "bs")
+        : /* istanbul ignore next @preserve */ {};
 
     Data.set(element, this.name, this);
   }

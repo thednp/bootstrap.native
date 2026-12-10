@@ -23,7 +23,6 @@ import {
   mouseclickEvent,
   MouseEvent,
   querySelector,
-  querySelectorAll,
   removeAttribute,
   removeClass,
   setAttribute,
@@ -42,6 +41,8 @@ import modalString from "~/strings/modalString";
 import modalComponent from "~/strings/modalComponent";
 import offcanvasComponent from "~/strings/offcanvasComponent";
 import getTargetElement from "~/util/getTargetElement";
+import { TRANSITION_BUFFER_MS } from "~/util/constants";
+import getTriggers from "~/util/getTriggers";
 import { measureScrollbar, setScrollbar } from "~/util/scrollbar";
 import {
   appendOverlay,
@@ -72,15 +73,14 @@ const modalDefaults = {
 };
 
 type ModalEventProps = {
-  relatedTarget: Element & EventTarget | null;
+  relatedTarget: (Element & EventTarget) | null | undefined;
 };
 
 /**
  * Static method which returns an existing `Modal` instance associated
  * to a target `Element`.
  */
-const getModalInstance = (element: Element) =>
-  getInstance<Modal>(element, modalComponent);
+const getModalInstance = (element: Element) => getInstance<Modal>(element, modalComponent);
 
 /**
  * A `Modal` initialization callback.
@@ -89,18 +89,28 @@ const modalInitCallback = (element: Element) => new Modal(element);
 
 // MODAL CUSTOM EVENTS
 // ===================
-const showModalEvent = createCustomEvent<ModalEventProps, ModalEvent>(
-  `show.bs.${modalString}`,
-);
-const shownModalEvent = createCustomEvent<ModalEventProps, ModalEvent>(
-  `shown.bs.${modalString}`,
-);
-const hideModalEvent = createCustomEvent<ModalEventProps, ModalEvent>(
-  `hide.bs.${modalString}`,
-);
-const hiddenModalEvent = createCustomEvent<ModalEventProps, ModalEvent>(
-  `hidden.bs.${modalString}`,
-);
+/** Returns a fresh `show.bs.modal` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const showModalEvent = (props?: ModalEventProps) =>
+  createCustomEvent<ModalEventProps, ModalEvent>(`show.bs.${modalString}`, props);
+
+/** Returns a fresh `shown.bs.modal` event. */
+const shownModalEvent = (props?: ModalEventProps) =>
+  createCustomEvent<ModalEventProps, ModalEvent>(`shown.bs.${modalString}`, props);
+
+/** Returns a fresh `hide.bs.modal` event. */
+const hideModalEvent = (props?: ModalEventProps) =>
+  createCustomEvent<ModalEventProps, ModalEvent>(`hide.bs.${modalString}`, props);
+
+/** Returns a fresh `hidden.bs.modal` event. */
+const hiddenModalEvent = (props?: ModalEventProps) =>
+  createCustomEvent<ModalEventProps, ModalEvent>(`hidden.bs.${modalString}`, props);
+
+/** The related target of the last `show()` call, per instance. */
+const showRelatedTargets = new WeakMap<Modal, HTMLElement | undefined>();
+
+/** Timer key for the deferred `show()` (overlay delay). */
+const modalShowKey = "modalShow";
 
 // MODAL PRIVATE METHODS
 // =====================
@@ -114,22 +124,19 @@ const setModalScrollbar = (self: Modal) => {
   const { element } = self;
   const scrollbarWidth = measureScrollbar(element);
   const { clientHeight, scrollHeight } = getDocumentElement(element);
-  const { clientHeight: modalHeight, scrollHeight: modalScrollHeight } =
-    element;
+  const { clientHeight: modalHeight, scrollHeight: modalScrollHeight } = element;
   const modalOverflow = modalHeight !== modalScrollHeight;
 
   // istanbul ignore next @preserve: impossible to test?
   if (!modalOverflow && scrollbarWidth) {
     const pad = !isRTL(element)
       ? "paddingRight"
-      // istanbul ignore next @preserve
-      : "paddingLeft";
-    const padStyle = { [pad]: `${scrollbarWidth}px` } as Partial<
-      CSS4Declaration
-    >;
+      : // istanbul ignore next @preserve
+        "paddingLeft";
+    const padStyle = { [pad]: `${scrollbarWidth}px` } as Partial<CSS4Declaration>;
     setElementStyle(element, padStyle);
   }
-  setScrollbar(element, modalOverflow || clientHeight !== scrollHeight);
+  setScrollbar(element, modalOverflow || clientHeight !== scrollHeight, scrollbarWidth);
 };
 
 /**
@@ -159,12 +166,11 @@ const afterModalHide = (self: Modal) => {
   setElementStyle(element, { paddingRight: "", display: "" });
   toggleModalDismiss(self);
 
-  const focusElement = showModalEvent.relatedTarget || triggers.find(isVisible);
+  const focusElement = showRelatedTargets.get(self) || triggers.find(isVisible);
   // istanbul ignore else @preserve
   if (focusElement) focus(focusElement);
 
-  hiddenModalEvent.relatedTarget = relatedTarget || undefined;
-  dispatchEvent(element, hiddenModalEvent);
+  dispatchEvent(element, hiddenModalEvent({ relatedTarget: relatedTarget || undefined }));
   toggleFocusTrap(element);
 };
 
@@ -178,8 +184,7 @@ const afterModalShow = (self: Modal) => {
   focus(element as HTMLElement);
   toggleModalDismiss(self, true);
 
-  shownModalEvent.relatedTarget = relatedTarget || undefined;
-  dispatchEvent(element, shownModalEvent);
+  dispatchEvent(element, shownModalEvent({ relatedTarget: relatedTarget || undefined }));
   toggleFocusTrap(element);
 };
 
@@ -215,10 +220,7 @@ const beforeModalHide = (self: Modal) => {
 
   // callback can also be the transitionEvent object, we wanna make sure it's not
   // call is not forced and overlay is visible
-  if (
-    options.backdrop && hasFade && hasClass(overlay, showClass) &&
-    !getCurrentOpen(element)
-  ) {
+  if (options.backdrop && hasFade && hasClass(overlay, showClass) && !getCurrentOpen(element)) {
     // AND no modal is visible
     hideOverlay();
     emulateTransitionEnd(overlay, () => afterModalHide(self));
@@ -293,8 +295,7 @@ const modalDismissHandler = (e: MouseEvent<HTMLElement>) => {
   const { backdrop } = options;
   const { target } = e;
 
-  const selectedText = getDocument(currentTarget)?.getSelection()?.toString()
-    .length;
+  const selectedText = getDocument(currentTarget)?.getSelection()?.toString().length;
   const targetInsideDialog = modalDialog.contains(target);
   const dismiss = target && closest(target, modalDismissSelector);
 
@@ -306,11 +307,9 @@ const modalDismissHandler = (e: MouseEvent<HTMLElement>) => {
         addClass(currentTarget, modalStaticClass);
         emulateTransitionEnd(modalDialog, () => staticTransitionEnd(self));
       },
-      17,
+      TRANSITION_BUFFER_MS,
     );
-  } else if (
-    dismiss || (!selectedText && !isStatic && !targetInsideDialog && backdrop)
-  ) {
+  } else if (dismiss || (!selectedText && !isStatic && !targetInsideDialog && backdrop)) {
     self.relatedTarget = dismiss || null;
     self.hide();
     e.preventDefault();
@@ -324,7 +323,7 @@ const modalDismissHandler = (e: MouseEvent<HTMLElement>) => {
  */
 const staticTransitionEnd = (self: Modal) => {
   const { element, modalDialog } = self;
-  const duration = (getElementTransitionDuration(modalDialog) || 0) + 17;
+  const duration = (getElementTransitionDuration(modalDialog) || 0) + TRANSITION_BUFFER_MS;
   removeClass(element, modalStaticClass);
   // user must wait for zoom out transition
   Timer.set(element, () => Timer.clear(element), duration);
@@ -343,7 +342,7 @@ export default class Modal extends BaseComponent {
   declare triggers: HTMLElement[];
   declare isStatic: boolean;
   declare hasFade: boolean;
-  declare relatedTarget: EventTarget & HTMLElement | null;
+  declare relatedTarget: (EventTarget & HTMLElement) | null;
   declare _observer: ResizeObserver;
 
   /**
@@ -357,24 +356,14 @@ export default class Modal extends BaseComponent {
     const { element } = this;
 
     // the modal-dialog
-    const modalDialog = querySelector<HTMLElement>(
-      `.${modalString}-dialog`,
-      element,
-    );
+    const modalDialog = querySelector<HTMLElement>(`.${modalString}-dialog`, element);
 
     // istanbul ignore if @preserve
     if (!modalDialog) return;
 
     this.modalDialog = modalDialog;
     // modal can have multiple triggering elements
-    this.triggers = [
-      ...querySelectorAll<HTMLElement>(
-        modalToggleSelector,
-        getDocument(element),
-      ),
-    ].filter(
-      (btn) => getTargetElement(btn) === element,
-    );
+    this.triggers = getTriggers(element, modalToggleSelector);
 
     // additional internals
     this.isStatic = this.options.backdrop === "static";
@@ -416,12 +405,13 @@ export default class Modal extends BaseComponent {
     // istanbul ignore if @preserve
     if (hasClass(element, showClass)) return;
 
-    showModalEvent.relatedTarget = relatedTarget || undefined;
-    dispatchEvent(element, showModalEvent);
+    const showEvent = showModalEvent({ relatedTarget: relatedTarget || undefined });
+    showRelatedTargets.set(this, relatedTarget || undefined);
+    dispatchEvent(element, showEvent);
 
     // allow the event to be prevented
     // istanbul ignore else @preserve
-    if (showModalEvent.defaultPrevented) return;
+    if (showEvent.defaultPrevented) return;
 
     // we elegantly hide any opened modal/offcanvas
     const currentOpen = getCurrentOpen(element);
@@ -429,11 +419,9 @@ export default class Modal extends BaseComponent {
     // istanbul ignore else @preserve
     if (currentOpen && currentOpen !== element) {
       // istanbul ignore next @preserve
-      const that = getModalInstance(currentOpen) ||
-        getInstance<typeof BaseComponent & { hide: () => void }>(
-          currentOpen,
-          offcanvasComponent,
-        );
+      const that =
+        getModalInstance(currentOpen) ||
+        getInstance<typeof BaseComponent & { hide: () => void }>(currentOpen, offcanvasComponent);
       // istanbul ignore else @preserve
       if (that) that.hide();
     }
@@ -447,7 +435,7 @@ export default class Modal extends BaseComponent {
       overlayDelay = getElementTransitionDuration(overlay);
       showOverlay();
 
-      setTimeout(() => beforeModalShow(this), overlayDelay);
+      Timer.set(element, () => beforeModalShow(this), overlayDelay, modalShowKey);
     } else {
       beforeModalShow(this);
       // istanbul ignore else @preserve
@@ -461,14 +449,18 @@ export default class Modal extends BaseComponent {
   hide() {
     const { element, hasFade, relatedTarget } = this;
 
+    // cancel a pending show() first: during the overlay delay the element
+    // does not have the show class yet, so the guard below would miss it
+    Timer.clear(element, modalShowKey);
+
     // istanbul ignore if @preserve
     if (!hasClass(element, showClass)) return;
 
-    hideModalEvent.relatedTarget = relatedTarget || undefined;
-    dispatchEvent(element, hideModalEvent);
+    const hideEvent = hideModalEvent({ relatedTarget: relatedTarget || undefined });
+    dispatchEvent(element, hideEvent);
 
     // istanbul ignore if @preserve
-    if (hideModalEvent.defaultPrevented) return;
+    if (hideEvent.defaultPrevented) return;
 
     removeClass(element, showClass);
     setAttribute(element, ariaHidden, "true");
@@ -496,7 +488,7 @@ export default class Modal extends BaseComponent {
     const { triggers } = this;
 
     // istanbul ignore if @preserve
-    if (!triggers.length) return;
+    if (!triggers?.length) return;
 
     triggers.forEach((btn) => {
       // istanbul ignore else @preserve
@@ -506,9 +498,22 @@ export default class Modal extends BaseComponent {
 
   /** Removes the `Modal` component from target element. */
   dispose() {
-    const clone = { ...this };
-    const { modalDialog, hasFade } = clone;
-    const callback = () => setTimeout(() => super.dispose(), 17);
+    // capture references before `hide()` and `super.dispose()`
+    const { element, modalDialog, hasFade } = this;
+
+    showRelatedTargets.delete(this);
+    Timer.clear(element, modalShowKey);
+
+    const callback = () =>
+      Timer.set(
+        element,
+        () => {
+          Timer.clear(element, modalShowKey);
+          super.dispose();
+        },
+        TRANSITION_BUFFER_MS,
+        modalShowKey,
+      );
 
     this.hide();
     this._toggleEventListeners();

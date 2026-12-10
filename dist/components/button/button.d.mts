@@ -1,18 +1,7 @@
-/*!
-* Bootstrap Native Button v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import { PointerEvent } from "@thednp/shorty";
-
-//#region src/interface/baseComponent.d.ts
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -30,13 +19,18 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/components/button.d.ts
+/**
+ * Static method which returns an existing `Button` instance associated
+ * to a target `Element`.
+ */
+declare const getButtonInstance: (element: Element) => Button | null;
+/** A `Button` initialization callback. */
+declare const buttonInitCallback: (element: Element) => Button;
 /** Creates a new `Button` instance. */
-declare class Button extends BaseComponent {
+export default class Button extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Button;
-  static getInstance: (element: Element) => Button | null;
+  static init: typeof buttonInitCallback;
+  static getInstance: typeof getButtonInstance;
   isActive: boolean;
   element: HTMLElement;
   /**
@@ -62,6 +56,5 @@ declare class Button extends BaseComponent {
   /** Removes the `Button` component from the target element. */
   dispose(): void;
 }
-//#endregion
-export { Button as default };
+export {};
 //# sourceMappingURL=button.d.mts.map

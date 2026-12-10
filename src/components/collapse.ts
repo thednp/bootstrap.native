@@ -15,7 +15,6 @@ import {
   mouseclickEvent,
   MouseEvent,
   noop,
-  querySelector,
   querySelectorAll,
   reflow,
   removeClass,
@@ -32,6 +31,10 @@ import showClass from "~/strings/showClass";
 import collapseString from "~/strings/collapseString";
 import collapseComponent from "~/strings/collapseComponent";
 import getTargetElement from "~/util/getTargetElement";
+import { TRANSITION_BUFFER_MS } from "~/util/constants";
+import getTriggers from "~/util/getTriggers";
+import clearTimers from "~/util/clearTimers";
+import safeQuerySelector from "~/util/safeQuery";
 import BaseComponent from "./base-component";
 import type { CollapseEvent, CollapseOptions } from "~/interface/collapse";
 import isDisabled from "~/util/isDisabled";
@@ -46,8 +49,7 @@ const collapseDefaults = { parent: null };
  * Static method which returns an existing `Collapse` instance associated
  * to a target `Element`.
  */
-const getCollapseInstance = (element: Element) =>
-  getInstance<Collapse>(element, collapseComponent);
+const getCollapseInstance = (element: Element) => getInstance<Collapse>(element, collapseComponent);
 
 /**
  * A `Collapse` initialization callback.
@@ -56,22 +58,22 @@ const collapseInitCallback = (element: Element) => new Collapse(element);
 
 // COLLAPSE CUSTOM EVENTS
 // ======================
-const showCollapseEvent = createCustomEvent<
-  Record<string, never>,
-  CollapseEvent
->(`show.bs.${collapseString}`);
-const shownCollapseEvent = createCustomEvent<
-  Record<string, never>,
-  CollapseEvent
->(`shown.bs.${collapseString}`);
-const hideCollapseEvent = createCustomEvent<
-  Record<string, never>,
-  CollapseEvent
->(`hide.bs.${collapseString}`);
-const hiddenCollapseEvent = createCustomEvent<
-  Record<string, never>,
-  CollapseEvent
->(`hidden.bs.${collapseString}`);
+/** Returns a fresh `show.bs.collapse` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const showCollapseEvent = () =>
+  createCustomEvent<Record<string, never>, CollapseEvent>(`show.bs.${collapseString}`);
+
+/** Returns a fresh `shown.bs.collapse` event. */
+const shownCollapseEvent = () =>
+  createCustomEvent<Record<string, never>, CollapseEvent>(`shown.bs.${collapseString}`);
+
+/** Returns a fresh `hide.bs.collapse` event. */
+const hideCollapseEvent = () =>
+  createCustomEvent<Record<string, never>, CollapseEvent>(`hide.bs.${collapseString}`);
+
+/** Returns a fresh `hidden.bs.collapse` event. */
+const hiddenCollapseEvent = () =>
+  createCustomEvent<Record<string, never>, CollapseEvent>(`hidden.bs.${collapseString}`);
 
 // COLLAPSE PRIVATE METHODS
 // ========================
@@ -83,10 +85,11 @@ const hiddenCollapseEvent = createCustomEvent<
 const expandCollapse = (self: Collapse) => {
   const { element, parent, triggers } = self;
 
-  dispatchEvent(element, showCollapseEvent);
-  if (!showCollapseEvent.defaultPrevented) {
-    Timer.set(element, noop, 17);
-    if (parent) Timer.set(parent, noop, 17);
+  const showEvent = showCollapseEvent();
+  dispatchEvent(element, showEvent);
+  if (!showEvent.defaultPrevented) {
+    Timer.set(element, noop, TRANSITION_BUFFER_MS);
+    if (parent) Timer.set(parent, noop, TRANSITION_BUFFER_MS);
 
     addClass(element, collapsingClass);
     removeClass(element, collapseString);
@@ -105,7 +108,7 @@ const expandCollapse = (self: Collapse) => {
 
       setElementStyle(element, { height: "" });
 
-      dispatchEvent(element, shownCollapseEvent);
+      dispatchEvent(element, shownCollapseEvent());
     });
   }
 };
@@ -118,11 +121,12 @@ const expandCollapse = (self: Collapse) => {
 const collapseContent = (self: Collapse) => {
   const { element, parent, triggers } = self;
 
-  dispatchEvent(element, hideCollapseEvent);
+  const hideEvent = hideCollapseEvent();
+  dispatchEvent(element, hideEvent);
 
-  if (!hideCollapseEvent.defaultPrevented) {
-    Timer.set(element, noop, 17);
-    if (parent) Timer.set(parent, noop, 17);
+  if (!hideEvent.defaultPrevented) {
+    Timer.set(element, noop, TRANSITION_BUFFER_MS);
+    if (parent) Timer.set(parent, noop, TRANSITION_BUFFER_MS);
 
     setElementStyle(element, { height: `${element.scrollHeight}px` });
 
@@ -145,7 +149,7 @@ const collapseContent = (self: Collapse) => {
 
       setElementStyle(element, { height: "" });
 
-      dispatchEvent(element, hiddenCollapseEvent);
+      dispatchEvent(element, hiddenCollapseEvent());
     });
   }
 };
@@ -159,8 +163,7 @@ const collapseContent = (self: Collapse) => {
  */
 const collapseClickHandler = (e: MouseEvent<HTMLElement>) => {
   const { target } = e; // our target is `HTMLElement`
-  const trigger = target &&
-    closest(target, collapseToggleSelector);
+  const trigger = target && closest(target, collapseToggleSelector);
   const element = trigger && getTargetElement(trigger);
   const self = element && getCollapseInstance(element);
 
@@ -199,16 +202,14 @@ export default class Collapse extends BaseComponent {
     const doc = getDocument(element);
 
     // set triggering elements
-    this.triggers = [...querySelectorAll(collapseToggleSelector, doc)].filter(
-      (btn) => getTargetElement(btn) === element,
-    );
+    this.triggers = getTriggers(element, collapseToggleSelector);
 
     // set parent accordion
     this.parent = isHTMLElement(options.parent)
       ? options.parent
       : isString(options.parent)
-      ? getTargetElement(element) || querySelector(options.parent, doc)
-      : null;
+        ? getTargetElement(element) || safeQuerySelector(options.parent, doc)
+        : null;
 
     // add event listeners
     this._toggleEventListeners(true);
@@ -249,11 +250,10 @@ export default class Collapse extends BaseComponent {
     let activeCollapseInstance;
 
     if (parent) {
-      activeCollapse = [
-        ...querySelectorAll(`.${collapseString}.${showClass}`, parent),
-      ].find((i) => getCollapseInstance(i));
-      activeCollapseInstance = activeCollapse &&
-        getCollapseInstance(activeCollapse);
+      activeCollapse = [...querySelectorAll(`.${collapseString}.${showClass}`, parent)].find((i) =>
+        getCollapseInstance(i),
+      );
+      activeCollapseInstance = activeCollapse && getCollapseInstance(activeCollapse);
     }
 
     if ((!parent || !Timer.get(parent)) && !Timer.get(element)) {
@@ -297,7 +297,12 @@ export default class Collapse extends BaseComponent {
 
   /** Remove the `Collapse` component from the target `Element`. */
   dispose() {
+    const { element, parent } = this;
+
     this._toggleEventListeners();
+    clearTimers(element);
+    // istanbul ignore else @preserve
+    if (parent) clearTimers(parent);
 
     super.dispose();
   }

@@ -1,63 +1,77 @@
-/*!
-* Bootstrap Native Toast v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectKeys, Timer, addClass, closest, createCustomEvent, dispatchEvent, emulateTransitionEnd, focusinEvent, focusoutEvent, getAttribute, getDocument, getInstance, hasClass, isElement, isString, mouseclickEvent, mouseenterEvent, mouseleaveEvent, normalizeOptions, querySelector, querySelectorAll, reflow, removeClass } from "@thednp/shorty";
+import { Data, ObjectKeys, Timer, addClass, closest, createCustomEvent, dispatchEvent, emulateTransitionEnd, focusinEvent, focusoutEvent, getAttribute, getDocument, getInstance, hasAttribute, hasClass, isElement, isString, mouseclickEvent, mouseenterEvent, mouseleaveEvent, normalizeOptions, querySelector, querySelectorAll, reflow, removeClass } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#region src/strings/fadeClass.ts
+// src/strings/fadeClass.ts
 /**
 * Global namespace for most components `fade` class.
 */
 const fadeClass = "fade";
-//#endregion
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/dataBsDismiss.ts
+// src/strings/dataBsDismiss.ts
 /**
 * Global namespace for most components `dismiss` option.
 */
 const dataBsDismiss = "data-bs-dismiss";
-//#endregion
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/toastString.ts
+// src/strings/toastString.ts
 /** @type {string} */
 const toastString = "toast";
-//#endregion
-//#region src/strings/toastComponent.ts
+// src/strings/toastComponent.ts
 /** @type {string} */
 const toastComponent = "Toast";
-//#endregion
-//#region src/strings/dataBsTarget.ts
+// src/strings/dataBsTarget.ts
 /**
 * Global namespace for most components `target` option.
 */
 const dataBsTarget = "data-bs-target";
-//#endregion
-//#region src/strings/dataBsParent.ts
+// src/strings/dataBsParent.ts
 /**
 * Global namespace for most components `parent` option.
 */
 const dataBsParent = "data-bs-parent";
-//#endregion
-//#region src/strings/dataBsContainer.ts
+// src/strings/dataBsContainer.ts
 /**
 * Global namespace for most components `container` option.
 */
 const dataBsContainer = "data-bs-container";
-//#endregion
-//#region src/util/getTargetElement.ts
+// src/util/isEmptyAnchor.ts
+/**
+* Checks if an *event.target* or its parent has an `href="#"` value.
+* We need to prevent jumping around onclick, don't we?
+*
+* @param element the target element
+* @returns the query result
+*/
+const isEmptyAnchor = (element) => {
+	const parentAnchor = closest(element, "A");
+	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
+};
+// src/util/getTargetElement.ts
+/**
+* Resolves a selector-ish attribute value to an element, returning `null`
+* for invalid selectors (e.g. `href="#"`) instead of throwing.
+*
+* @param element the trigger element
+* @param att the attribute name
+* @param doc owner document of the trigger
+* @returns the resolved element or `null`
+*/
+const resolveTarget = (element, att, doc) => {
+	const attValue = getAttribute(element, att);
+	if (!attValue || att === "href" && isEmptyAnchor(element)) return null;
+	try {
+		return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
+	} catch {
+		return null;
+	}
+};
 /**
 * Returns the `Element` that THIS one targets
 * via `data-bs-target`, `href`, `data-bs-parent` or `data-bs-container`.
@@ -73,14 +87,30 @@ const getTargetElement = (element) => {
 		"href"
 	];
 	const doc = getDocument(element);
-	return targetAttr.map((att) => {
-		const attValue = getAttribute(element, att);
-		if (attValue) return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
-		return null;
-	}).filter((x) => x)[0];
+	return targetAttr.map((att) => resolveTarget(element, att, doc)).filter((x) => x)[0];
 };
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/getTriggers.ts
+/**
+* Returns all toggle triggers in the document that target the given element.
+*
+* @param element the component element
+* @param selector toggle selector for the component
+* @returns trigger elements pointing at `element`
+*/
+const getTriggers = (element, selector) => [...querySelectorAll(selector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+// src/util/clearTimers.ts
+/**
+* Clears every timer registered for an element, keyed and unkeyed.
+* (`Timer.clear(element)` alone only clears the unkeyed slot.)
+*
+* @param element the element whose timers are cleared
+* @param keys timer keys registered via `Timer.set(element, cb, delay, key)`
+*/
+const clearTimers = (element, ...keys) => {
+	keys.forEach((key) => Timer.clear(element, key));
+	Timer.clear(element);
+};
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -89,11 +119,9 @@ const getTargetElement = (element) => {
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -136,8 +164,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/toast.ts
+// src/components/toast.ts
 const toastSelector = `.${toastString}`;
 const toastDismissSelector = `[${dataBsDismiss}="${toastString}"]`;
 const toastToggleSelector = `[${dataBsToggle}="${toastString}"]`;
@@ -158,10 +185,15 @@ const getToastInstance = (element) => getInstance(element, toastComponent);
 * A `Toast` initialization callback.
 */
 const toastInitCallback = (element) => new Toast(element);
-const showToastEvent = createCustomEvent(`show.bs.${toastString}`);
-const shownToastEvent = createCustomEvent(`shown.bs.${toastString}`);
-const hideToastEvent = createCustomEvent(`hide.bs.${toastString}`);
-const hiddenToastEvent = createCustomEvent(`hidden.bs.${toastString}`);
+/** Returns a fresh `show.bs.toast` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showToastEvent = () => createCustomEvent(`show.bs.${toastString}`);
+/** Returns a fresh `shown.bs.toast` event. */
+const shownToastEvent = () => createCustomEvent(`shown.bs.${toastString}`);
+/** Returns a fresh `hide.bs.toast` event. */
+const hideToastEvent = () => createCustomEvent(`hide.bs.${toastString}`);
+/** Returns a fresh `hidden.bs.toast` event. */
+const hiddenToastEvent = () => createCustomEvent(`hidden.bs.${toastString}`);
 /**
 * Executes after the toast is shown to the user.
 *
@@ -171,7 +203,7 @@ const showToastComplete = (self) => {
 	const { element, options } = self;
 	removeClass(element, showingClass);
 	Timer.clear(element, showingClass);
-	dispatchEvent(element, shownToastEvent);
+	dispatchEvent(element, shownToastEvent());
 	if (options.autohide) Timer.set(element, () => self.hide(), options.delay, toastString);
 };
 /**
@@ -185,7 +217,7 @@ const hideToastComplete = (self) => {
 	removeClass(element, showClass);
 	addClass(element, hideClass);
 	Timer.clear(element, toastString);
-	dispatchEvent(element, hiddenToastEvent);
+	dispatchEvent(element, hiddenToastEvent());
 };
 /**
 * Executes before hiding the toast.
@@ -259,7 +291,7 @@ var Toast = class extends BaseComponent {
 		if (options.animation && !hasClass(element, "fade")) addClass(element, fadeClass);
 		else if (!options.animation && hasClass(element, "fade")) removeClass(element, fadeClass);
 		this.dismiss = querySelector(toastDismissSelector, element);
-		this.triggers = [...querySelectorAll(toastToggleSelector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+		this.triggers = getTriggers(element, toastToggleSelector);
 		this._toggleEventListeners(true);
 	}
 	/**
@@ -284,15 +316,17 @@ var Toast = class extends BaseComponent {
 	show = () => {
 		const { element, isShown } = this;
 		if (!element || isShown) return;
-		dispatchEvent(element, showToastEvent);
-		if (!showToastEvent.defaultPrevented) showToast(this);
+		const showEvent = showToastEvent();
+		dispatchEvent(element, showEvent);
+		if (!showEvent.defaultPrevented) showToast(this);
 	};
 	/** Hides the toast. */
 	hide = () => {
 		const { element, isShown } = this;
 		if (!element || !isShown) return;
-		dispatchEvent(element, hideToastEvent);
-		if (!hideToastEvent.defaultPrevented) hideToast(this);
+		const hideEvent = hideToastEvent();
+		dispatchEvent(element, hideEvent);
+		if (!hideEvent.defaultPrevented) hideToast(this);
 	};
 	/**
 	* Toggles on/off the `click` event listener.
@@ -317,12 +351,11 @@ var Toast = class extends BaseComponent {
 	dispose() {
 		const { element, isShown } = this;
 		this._toggleEventListeners();
-		Timer.clear(element, toastString);
+		clearTimers(element, toastString, showingClass);
 		if (isShown) removeClass(element, showClass);
 		super.dispose();
 	}
 };
-//#endregion
 export { Toast as default };
 
 //# sourceMappingURL=toast.mjs.map

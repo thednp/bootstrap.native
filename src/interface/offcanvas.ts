@@ -8,9 +8,6 @@ export interface OffcanvasOptions extends BaseOptions {
 
 export interface OffcanvasEvent extends OriginalEvent {
   readonly type:
-    | string
-    | "show.bs.offcanvas"
-    | "shown.bs.offcanvas"
-    | "hide.bs.offcanvas"
-    | "hidden.bs.offcanvas";
+    // | string
+    "show.bs.offcanvas" | "shown.bs.offcanvas" | "hide.bs.offcanvas" | "hidden.bs.offcanvas";
 }

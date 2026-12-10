@@ -3,12 +3,14 @@ import { BaseOptions } from "./baseComponent";
 
 export interface DropdownOptions extends BaseOptions {
   offset: number;
-  display: string | "dynamic" | "static";
+  display:
+    // | string
+    "dynamic" | "static";
 }
 
 export interface DropdownEvent extends OriginalEvent {
   readonly type:
-    | string
+    // | string
     | "show.bs.dropdown"
     | "shown.bs.dropdown"
     | "hide.bs.dropdown"

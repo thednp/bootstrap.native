@@ -1,10 +1,10 @@
 import {
   getDocumentBody,
   getDocumentElement,
-  getElementsByClassName,
   getElementStyle,
   getWindow,
   hasClass,
+  querySelectorAll,
   setElementStyle,
 } from "@thednp/shorty";
 
@@ -13,12 +13,20 @@ import fixedBottomClass from "../strings/fixedBottomClass";
 import stickyTopClass from "../strings/stickyTopClass";
 import positionStickyClass from "../strings/positionStickyClass";
 
+const fixedItemsSelector = [
+  fixedTopClass,
+  fixedBottomClass,
+  stickyTopClass,
+  positionStickyClass,
+  "is-fixed",
+]
+  .map((c) => `.${c}`)
+  .join(",");
+
+const stickyClasses = [stickyTopClass, positionStickyClass];
+
 const getFixedItems = (parent?: ParentNode) => [
-  ...getElementsByClassName<HTMLElement>(fixedTopClass, parent),
-  ...getElementsByClassName<HTMLElement>(fixedBottomClass, parent),
-  ...getElementsByClassName<HTMLElement>(stickyTopClass, parent),
-  ...getElementsByClassName<HTMLElement>(positionStickyClass, parent),
-  ...getElementsByClassName<HTMLElement>("is-fixed", parent),
+  ...querySelectorAll<HTMLElement>(fixedItemsSelector, parent),
 ];
 
 /**
@@ -66,13 +74,14 @@ export const measureScrollbar = (element: Element) => {
  *
  * @param element the target modal/offcanvas
  * @param overflow body does overflow or not
+ * @param scrollbarWidth pre-measured scrollbar width to skip a re-measure
  */
-export const setScrollbar = (element: Element, overflow?: boolean) => {
+export const setScrollbar = (element: Element, overflow?: boolean, scrollbarWidth?: number) => {
   const bd = getDocumentBody(element);
   const bodyPad = parseInt(getElementStyle(bd, "paddingRight"), 10);
   const isOpen = getElementStyle(bd, "overflow") === "hidden";
   // istanbul ignore next @preserve
-  const sbWidth = isOpen && bodyPad ? 0 : measureScrollbar(element);
+  const sbWidth = isOpen && bodyPad ? 0 : (scrollbarWidth ?? measureScrollbar(element));
   const fixedItems = getFixedItems(bd);
 
   // istanbul ignore if @preserve
@@ -86,15 +95,21 @@ export const setScrollbar = (element: Element, overflow?: boolean) => {
   // istanbul ignore if @preserve
   if (!fixedItems.length) return;
 
-  fixedItems.forEach((fixed) => {
-    const itemPadValue = getElementStyle(fixed, "paddingRight");
-    fixed.style.paddingRight = `${parseInt(itemPadValue, 10) + sbWidth}px`;
+  // read all values first, then write: avoids read/write interleaving
+  // (forced synchronous layouts) per item
+  const adjustments = fixedItems.map((fixed) => {
+    const isSticky = stickyClasses.some((c) => hasClass(fixed, c));
+    return {
+      fixed,
+      pad: parseInt(getElementStyle(fixed, "paddingRight"), 10) + sbWidth,
+      // istanbul ignore else @preserve
+      margin: isSticky ? parseInt(getElementStyle(fixed, "marginRight"), 10) - sbWidth : null,
+    };
+  });
+
+  adjustments.forEach(({ fixed, pad, margin }) => {
+    fixed.style.paddingRight = `${pad}px`;
     // istanbul ignore else @preserve
-    if (
-      [stickyTopClass, positionStickyClass].some((c) => hasClass(fixed, c))
-    ) {
-      const itemMValue = getElementStyle(fixed, "marginRight");
-      fixed.style.marginRight = `${parseInt(itemMValue, 10) - sbWidth}px`;
-    }
+    if (margin !== null) fixed.style.marginRight = `${margin}px`;
   });
 };

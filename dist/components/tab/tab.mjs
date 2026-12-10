@@ -1,32 +1,22 @@
-/*!
-* Bootstrap Native Tab v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectKeys, Timer, addClass, ariaSelected, closest, createCustomEvent, dispatchEvent, emulateTransitionEnd, getAttribute, getDocument, getElementsByClassName, getInstance, hasClass, isElement, isHTMLElement, isString, mouseclickEvent, normalizeOptions, querySelector, reflow, removeClass, setAttribute } from "@thednp/shorty";
+import { Data, ObjectKeys, Timer, addClass, ariaSelected, closest, createCustomEvent, dispatchEvent, emulateTransitionEnd, getAttribute, getDocument, getElementsByClassName, getInstance, hasAttribute, hasClass, isElement, isHTMLElement, isString, mouseclickEvent, normalizeOptions, querySelector, reflow, removeClass, setAttribute } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#region src/strings/collapsingClass.ts
+// src/strings/collapsingClass.ts
 /**
 * Global namespace for most components `collapsing` class.
 * As used by `Collapse` / `Tab`.
 */
 const collapsingClass = "collapsing";
-//#endregion
-//#region src/strings/activeClass.ts
+// src/strings/activeClass.ts
 /**
 * Global namespace for most components active class.
 */
 const activeClass = "active";
-//#endregion
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/dropdownClasses.ts
+// src/strings/dropdownClasses.ts
 /**
 * Global namespace for `Dropdown` types / classes.
 */
@@ -36,32 +26,57 @@ const dropdownMenuClasses = [
 	"dropstart",
 	"dropend"
 ];
-//#endregion
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/dataBsTarget.ts
+// src/strings/dataBsTarget.ts
 /**
 * Global namespace for most components `target` option.
 */
 const dataBsTarget = "data-bs-target";
-//#endregion
-//#region src/strings/dataBsParent.ts
+// src/strings/dataBsParent.ts
 /**
 * Global namespace for most components `parent` option.
 */
 const dataBsParent = "data-bs-parent";
-//#endregion
-//#region src/strings/dataBsContainer.ts
+// src/strings/dataBsContainer.ts
 /**
 * Global namespace for most components `container` option.
 */
 const dataBsContainer = "data-bs-container";
-//#endregion
-//#region src/util/getTargetElement.ts
+// src/util/isEmptyAnchor.ts
+/**
+* Checks if an *event.target* or its parent has an `href="#"` value.
+* We need to prevent jumping around onclick, don't we?
+*
+* @param element the target element
+* @returns the query result
+*/
+const isEmptyAnchor = (element) => {
+	const parentAnchor = closest(element, "A");
+	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
+};
+// src/util/getTargetElement.ts
+/**
+* Resolves a selector-ish attribute value to an element, returning `null`
+* for invalid selectors (e.g. `href="#"`) instead of throwing.
+*
+* @param element the trigger element
+* @param att the attribute name
+* @param doc owner document of the trigger
+* @returns the resolved element or `null`
+*/
+const resolveTarget = (element, att, doc) => {
+	const attValue = getAttribute(element, att);
+	if (!attValue || att === "href" && isEmptyAnchor(element)) return null;
+	try {
+		return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
+	} catch {
+		return null;
+	}
+};
 /**
 * Returns the `Element` that THIS one targets
 * via `data-bs-target`, `href`, `data-bs-parent` or `data-bs-container`.
@@ -77,17 +92,11 @@ const getTargetElement = (element) => {
 		"href"
 	];
 	const doc = getDocument(element);
-	return targetAttr.map((att) => {
-		const attValue = getAttribute(element, att);
-		if (attValue) return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
-		return null;
-	}).filter((x) => x)[0];
+	return targetAttr.map((att) => resolveTarget(element, att, doc)).filter((x) => x)[0];
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -130,8 +139,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/tab.ts
+// src/components/tab.ts
 const tabSelector = `[${dataBsToggle}="tab"]`;
 /**
 * Static method which returns an existing `Tab` instance associated
@@ -140,15 +148,20 @@ const tabSelector = `[${dataBsToggle}="tab"]`;
 const getTabInstance = (element) => getInstance(element, "Tab");
 /** A `Tab` initialization callback. */
 const tabInitCallback = (element) => new Tab(element);
-const showTabEvent = createCustomEvent(`show.bs.tab`);
-const shownTabEvent = createCustomEvent(`shown.bs.tab`);
-const hideTabEvent = createCustomEvent(`hide.bs.tab`);
-const hiddenTabEvent = createCustomEvent(`hidden.bs.tab`);
+/** Returns a fresh `show.bs.tab` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showTabEvent = (props) => createCustomEvent(`show.bs.tab`, props);
+/** Returns a fresh `shown.bs.tab` event. */
+const shownTabEvent = (props) => createCustomEvent(`shown.bs.tab`, props);
+/** Returns a fresh `hide.bs.tab` event. */
+const hideTabEvent = (props) => createCustomEvent(`hide.bs.tab`, props);
+/** Returns a fresh `hidden.bs.tab` event. */
+const hiddenTabEvent = (props) => createCustomEvent(`hidden.bs.tab`, props);
 /**
 * Stores the current active tab and its content
 * for a given `.nav` element.
 */
-const tabPrivate = /* @__PURE__ */ new Map();
+const tabPrivate = /* @__PURE__ */ new WeakMap();
 /**
 * Executes after tab transition has finished.
 *
@@ -182,8 +195,7 @@ const triggerTabShow = (self) => {
 		}, 50);
 		else triggerTabEnd(self);
 	} else if (nav) Timer.clear(nav);
-	shownTabEvent.relatedTarget = tab;
-	dispatchEvent(element, shownTabEvent);
+	dispatchEvent(element, shownTabEvent({ relatedTarget: tab }));
 };
 /**
 * Executes before hiding the tab.
@@ -203,10 +215,9 @@ const triggerTabHide = (self) => {
 		});
 		currentHeight = content ? content.scrollHeight : 0;
 	}
-	showTabEvent.relatedTarget = tab;
-	hiddenTabEvent.relatedTarget = element;
-	dispatchEvent(element, showTabEvent);
-	if (showTabEvent.defaultPrevented) return;
+	const showEvent = showTabEvent({ relatedTarget: tab });
+	dispatchEvent(element, showEvent);
+	if (showEvent.defaultPrevented) return;
 	if (nextContent) addClass(nextContent, activeClass);
 	if (content) removeClass(content, activeClass);
 	if (tabContent && nextContent && hasClass(nextContent, "fade")) {
@@ -224,7 +235,7 @@ const triggerTabHide = (self) => {
 			if (c) removeClass(c, "overflow-hidden");
 		});
 	}
-	if (nextContent && nextContent && hasClass(nextContent, "fade")) setTimeout(() => {
+	if (nextContent && hasClass(nextContent, "fade")) setTimeout(() => {
 		addClass(nextContent, showClass);
 		emulateTransitionEnd(nextContent, () => {
 			triggerTabShow(self);
@@ -234,7 +245,7 @@ const triggerTabHide = (self) => {
 		if (nextContent) addClass(nextContent, showClass);
 		triggerTabShow(self);
 	}
-	if (tab) dispatchEvent(tab, hiddenTabEvent);
+	if (tab) dispatchEvent(tab, hiddenTabEvent({ relatedTarget: element }));
 };
 /**
 * Returns the current active tab and its target content.
@@ -264,9 +275,11 @@ const getActiveTab = (self) => {
 * @param element the `Tab` element
 * @returns the parent dropdown
 */
+/** Selector matching any dropdown parent (`.dropdown`, `.dropup`, …). */
+const dropdownParentSelector = `.${dropdownMenuClasses.join(",.")}`;
 const getParentDropdown = (element) => {
 	if (!isHTMLElement(element)) return null;
-	const dropdown = closest(element, `.${dropdownMenuClasses.join(",.")}`);
+	const dropdown = closest(element, dropdownParentSelector);
 	return dropdown ? querySelector(`.${dropdownMenuClasses[0]}-toggle`, dropdown) : null;
 };
 /**
@@ -275,7 +288,7 @@ const getParentDropdown = (element) => {
 * @param e the `Event` object
 */
 const tabClickHandler = (e) => {
-	const element = closest(e.target, tabSelector);
+	const element = closest(e.target, tabSelector) || e.currentTarget;
 	const self = element && getTabInstance(element);
 	if (!self) return;
 	e.preventDefault();
@@ -328,10 +341,10 @@ var Tab = class extends BaseComponent {
 			currentHeight: 0,
 			nextHeight: 0
 		});
-		hideTabEvent.relatedTarget = element;
 		if (!isHTMLElement(tab)) return;
-		dispatchEvent(tab, hideTabEvent);
-		if (hideTabEvent.defaultPrevented) return;
+		const hideEvent = hideTabEvent({ relatedTarget: element });
+		dispatchEvent(tab, hideEvent);
+		if (hideEvent.defaultPrevented) return;
 		addClass(element, activeClass);
 		setAttribute(element, ariaSelected, "true");
 		const activeDropdown = isHTMLElement(tab) && getParentDropdown(tab);
@@ -363,11 +376,13 @@ var Tab = class extends BaseComponent {
 	};
 	/** Removes the `Tab` component from the target element. */
 	dispose() {
+		const { element, nav } = this;
+		tabPrivate.delete(element);
+		if (nav) tabPrivate.delete(nav);
 		this._toggleEventListeners();
 		super.dispose();
 	}
 };
-//#endregion
 export { Tab as default };
 
 //# sourceMappingURL=tab.mjs.map

@@ -20,11 +20,11 @@ import {
   mouseclickEvent,
   MouseEvent,
   querySelector,
-  querySelectorAll,
   removeAttribute,
   removeClass,
   setAttribute,
   setElementStyle,
+  Timer,
   toggleFocusTrap,
 } from "@thednp/shorty";
 
@@ -38,8 +38,10 @@ import offcanvasComponent from "~/strings/offcanvasComponent";
 import modalComponent from "~/strings/modalComponent";
 
 import getTargetElement from "~/util/getTargetElement";
+import { MIN_DELAY_MS } from "~/util/constants";
+import getTriggers from "~/util/getTriggers";
 import isVisible from "~/util/isVisible";
-import { setScrollbar } from "~/util/scrollbar";
+import { measureScrollbar, setScrollbar } from "~/util/scrollbar";
 import { hasPopup } from "~/util/popupContainer";
 import {
   appendOverlay,
@@ -69,7 +71,7 @@ const offcanvasDefaults = {
 };
 
 type OffCanvasEventProps = {
-  relatedTarget: Element & EventTarget | undefined;
+  relatedTarget: (Element & EventTarget) | undefined;
 };
 
 /**
@@ -86,22 +88,28 @@ const offcanvasInitCallback = (element: Element) => new Offcanvas(element);
 
 // OFFCANVAS CUSTOM EVENTS
 // =======================
-const showOffcanvasEvent = createCustomEvent<
-  OffCanvasEventProps,
-  OffcanvasEvent
->(`show.bs.${offcanvasString}`);
-const shownOffcanvasEvent = createCustomEvent<
-  OffCanvasEventProps,
-  OffcanvasEvent
->(`shown.bs.${offcanvasString}`);
-const hideOffcanvasEvent = createCustomEvent<
-  OffCanvasEventProps,
-  OffcanvasEvent
->(`hide.bs.${offcanvasString}`);
-const hiddenOffcanvasEvent = createCustomEvent<
-  OffCanvasEventProps,
-  OffcanvasEvent
->(`hidden.bs.${offcanvasString}`);
+/** Returns a fresh `show.bs.offcanvas` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const showOffcanvasEvent = (props?: OffCanvasEventProps) =>
+  createCustomEvent<OffCanvasEventProps, OffcanvasEvent>(`show.bs.${offcanvasString}`, props);
+
+/** Returns a fresh `shown.bs.offcanvas` event. */
+const shownOffcanvasEvent = (props?: OffCanvasEventProps) =>
+  createCustomEvent<OffCanvasEventProps, OffcanvasEvent>(`shown.bs.${offcanvasString}`, props);
+
+/** Returns a fresh `hide.bs.offcanvas` event. */
+const hideOffcanvasEvent = (props?: OffCanvasEventProps) =>
+  createCustomEvent<OffCanvasEventProps, OffcanvasEvent>(`hide.bs.${offcanvasString}`, props);
+
+/** Returns a fresh `hidden.bs.offcanvas` event. */
+const hiddenOffcanvasEvent = (props?: OffCanvasEventProps) =>
+  createCustomEvent<OffCanvasEventProps, OffcanvasEvent>(`hidden.bs.${offcanvasString}`, props);
+
+/** The related target of the last `show()` call, per instance. */
+const showRelatedTargets = new WeakMap<Offcanvas, HTMLElement | undefined>();
+
+/** Timer key for the deferred `show()` (overlay delay). */
+const offcanvasShowKey = "offcanvasShow";
 
 // OFFCANVAS PRIVATE METHODS
 // =========================
@@ -114,7 +122,7 @@ const hiddenOffcanvasEvent = createCustomEvent<
 const setOffCanvasScrollbar = (self: Offcanvas) => {
   const { element } = self;
   const { clientHeight, scrollHeight } = getDocumentElement(element);
-  setScrollbar(element, clientHeight !== scrollHeight);
+  setScrollbar(element, clientHeight !== scrollHeight, measureScrollbar(element));
 };
 
 /**
@@ -175,10 +183,7 @@ const beforeOffcanvasHide = (self: Offcanvas) => {
  *
  * @param e the `Event` object
  */
-function offcanvasTriggerHandler(
-  this: HTMLElement,
-  e: MouseEvent<HTMLElement>,
-) {
+function offcanvasTriggerHandler(this: HTMLElement, e: MouseEvent<HTMLElement>) {
   const element = getTargetElement(this);
   const self = element && getOffcanvasInstance(element);
 
@@ -202,23 +207,17 @@ function offcanvasTriggerHandler(
  */
 const offcanvasDismissHandler = (e: MouseEvent<HTMLElement>) => {
   const { target } = e;
-  const element = querySelector(
-    offcanvasActiveSelector,
-    getDocument(target),
-  );
+  const element = querySelector(offcanvasActiveSelector, getDocument(target));
   // istanbul ignore else @preserve
   if (!element) return;
 
-  const offCanvasDismiss = querySelector<HTMLElement>(
-    offcanvasDismissSelector,
-    element,
-  );
+  const offCanvasDismiss = querySelector<HTMLElement>(offcanvasDismissSelector, element);
   const self = getOffcanvasInstance(element);
 
   // istanbul ignore if @preserve
   if (!self) return;
 
-  const { options, triggers } = self;
+  const { options } = self;
   const { backdrop } = options;
   const trigger = closest(target, offcanvasToggleSelector);
   const selection = getDocument(element).getSelection();
@@ -226,20 +225,13 @@ const offcanvasDismissHandler = (e: MouseEvent<HTMLElement>) => {
   // istanbul ignore if @preserve - a filter is required here
   if (overlay.contains(target) && backdrop === "static") return;
 
-  const isOwnTrigger = triggers.includes(target);
   const isOwnTarget = offCanvasDismiss?.contains(target) || false;
 
-  // istanbul ignore if @preserve - unfortunately ignore won't work with this many conditions
   if (
-    /* istanbul ignore next @preserve */
     !(selection && selection.toString().length) &&
-    ((!element.contains(target) &&
-      backdrop && (!trigger || isOwnTrigger)) ||
-      isOwnTarget)
+    ((!element.contains(target) && backdrop && !trigger) || isOwnTarget)
   ) {
-    self.relatedTarget = offCanvasDismiss && isOwnTarget
-      ? offCanvasDismiss
-      : undefined;
+    self.relatedTarget = offCanvasDismiss && isOwnTarget ? offCanvasDismiss : undefined;
     self.hide();
   }
 
@@ -254,10 +246,7 @@ const offcanvasDismissHandler = (e: MouseEvent<HTMLElement>) => {
  * @param e the `Event` object
  */
 const offcanvasKeyDismissHandler = ({ code, target }: KeyboardEvent) => {
-  const element = querySelector(
-    offcanvasActiveSelector,
-    getDocument(target as Node),
-  );
+  const element = querySelector(offcanvasActiveSelector, getDocument(target as Node));
   const self = element && getOffcanvasInstance(element);
 
   // istanbul ignore if @preserve
@@ -283,7 +272,7 @@ const showOffcanvasComplete = (self: Offcanvas) => {
   setAttribute(element, ariaModal, "true");
   setAttribute(element, "role", "dialog");
 
-  dispatchEvent(element, shownOffcanvasEvent);
+  dispatchEvent(element, shownOffcanvasEvent({ relatedTarget: self.relatedTarget }));
 
   toggleOffCanvasDismiss(self, true);
   focus(element);
@@ -303,14 +292,13 @@ const hideOffcanvasComplete = (self: Offcanvas) => {
   removeAttribute(element, "role");
   setElementStyle(element, { visibility: "" });
 
-  const visibleTrigger = showOffcanvasEvent.relatedTarget ||
-    triggers.find(isVisible);
+  const visibleTrigger = showRelatedTargets.get(self) || triggers.find(isVisible);
   // istanbul ignore else @preserve
   if (visibleTrigger) focus(visibleTrigger);
 
   removeOverlay(element);
 
-  dispatchEvent(element, hiddenOffcanvasEvent);
+  dispatchEvent(element, hiddenOffcanvasEvent({ relatedTarget: self.relatedTarget }));
   removeClass(element, offcanvasTogglingClass);
   toggleFocusTrap(element);
 
@@ -330,30 +318,20 @@ export default class Offcanvas extends BaseComponent {
   declare element: HTMLElement;
   declare options: OffcanvasOptions;
   declare triggers: HTMLElement[];
-  declare relatedTarget: EventTarget & HTMLElement | undefined;
+  declare relatedTarget: (EventTarget & HTMLElement) | undefined;
 
   /**
    * @param target usually an `.offcanvas` element
    * @param config instance options
    */
-  constructor(
-    target: Element | string,
-    config?: Partial<OffcanvasOptions>,
-  ) {
+  constructor(target: Element | string, config?: Partial<OffcanvasOptions>) {
     super(target, config);
 
     // instance element
     const { element } = this;
 
     // all the triggering buttons
-    this.triggers = [
-      ...querySelectorAll<HTMLElement>(
-        offcanvasToggleSelector,
-        getDocument(element),
-      ),
-    ].filter(
-      (btn) => getTargetElement(btn) === element,
-    );
+    this.triggers = getTriggers(element, offcanvasToggleSelector);
 
     // additional instance property
     this.relatedTarget = undefined;
@@ -391,22 +369,20 @@ export default class Offcanvas extends BaseComponent {
     // istanbul ignore else @preserve
     if (hasClass(element, showClass)) return;
 
-    showOffcanvasEvent.relatedTarget = relatedTarget || undefined;
-    shownOffcanvasEvent.relatedTarget = relatedTarget || undefined;
-    dispatchEvent(element, showOffcanvasEvent);
+    const showEvent = showOffcanvasEvent({ relatedTarget: relatedTarget || undefined });
+    showRelatedTargets.set(this, relatedTarget || undefined);
+    dispatchEvent(element, showEvent);
 
     // istanbul ignore else @preserve
-    if (showOffcanvasEvent.defaultPrevented) return;
+    if (showEvent.defaultPrevented) return;
 
     // we elegantly hide any opened modal/offcanvas
     const currentOpen = getCurrentOpen(element);
     if (currentOpen && currentOpen !== element) {
       // istanbul ignore next @preserve
-      const that = getOffcanvasInstance(currentOpen) ||
-        getInstance<typeof BaseComponent & { hide: () => void }>(
-          currentOpen,
-          modalComponent,
-        );
+      const that =
+        getOffcanvasInstance(currentOpen) ||
+        getInstance<typeof BaseComponent & { hide: () => void }>(currentOpen, modalComponent);
 
       // istanbul ignore else @preserve
       if (that) that.hide();
@@ -419,7 +395,7 @@ export default class Offcanvas extends BaseComponent {
       overlayDelay = getElementTransitionDuration(overlay);
       showOverlay();
 
-      setTimeout(() => beforeOffcanvasShow(this), overlayDelay);
+      Timer.set(element, () => beforeOffcanvasShow(this), overlayDelay, offcanvasShowKey);
     } else {
       beforeOffcanvasShow(this);
       // istanbul ignore next @preserve - this test was done on Modal
@@ -431,15 +407,18 @@ export default class Offcanvas extends BaseComponent {
   hide() {
     const { element, relatedTarget } = this;
 
+    // cancel a pending show() first: during the overlay delay the element
+    // does not have the show class yet, so the guard below would miss it
+    Timer.clear(element, offcanvasShowKey);
+
     // istanbul ignore else @preserve
     if (!hasClass(element, showClass)) return;
 
-    hideOffcanvasEvent.relatedTarget = relatedTarget || undefined;
-    hiddenOffcanvasEvent.relatedTarget = relatedTarget || undefined;
-    dispatchEvent(element, hideOffcanvasEvent);
+    const hideEvent = hideOffcanvasEvent({ relatedTarget: relatedTarget || undefined });
+    dispatchEvent(element, hideEvent);
 
     // istanbul ignore else @preserve
-    if (hideOffcanvasEvent.defaultPrevented) return;
+    if (hideEvent.defaultPrevented) return;
 
     addClass(element, offcanvasTogglingClass);
     removeClass(element, showClass);
@@ -463,7 +442,20 @@ export default class Offcanvas extends BaseComponent {
   dispose() {
     const { element } = this;
     const isOpen = hasClass(element, showClass);
-    const callback = () => setTimeout(() => super.dispose(), 1);
+
+    showRelatedTargets.delete(this);
+    Timer.clear(element, offcanvasShowKey);
+
+    const callback = () =>
+      Timer.set(
+        element,
+        () => {
+          Timer.clear(element, offcanvasShowKey);
+          super.dispose();
+        },
+        MIN_DELAY_MS,
+        offcanvasShowKey,
+      );
 
     this.hide();
     this._toggleEventListeners();

@@ -1,16 +1,7 @@
-/*!
-* Bootstrap Native Carousel v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-//#region src/interface/baseComponent.d.ts
+import "@thednp/shorty";
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -28,26 +19,35 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/carousel.d.ts
 interface CarouselOptions extends BaseOptions {
   pause: boolean | "hover";
   keyboard: boolean;
   touch: boolean;
   interval: number | boolean;
 }
-//#endregion
-//#region src/components/carousel.d.ts
+/**
+ * Static method which returns an existing `Carousel` instance associated
+ * to a target `Element`.
+ */
+declare const getCarouselInstance: (element: Element) => Carousel | null;
+/**
+ * A `Carousel` initialization callback.
+ */
+declare const carouselInitCallback: (element: Element) => Carousel;
 /** Creates a new `Carousel` instance. */
-declare class Carousel extends BaseComponent {
+export default class Carousel extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Carousel;
-  static getInstance: (element: Element) => Carousel | null;
+  static init: typeof carouselInitCallback;
+  static getInstance: typeof getCarouselInstance;
   element: HTMLElement;
   options: CarouselOptions;
   direction: "right" | "left";
   index: number;
   isTouch: boolean;
+  dragStartX: number;
+  dragCurrentX: number;
+  dragEndX: number;
+  dragHadSelection: boolean;
   slides: HTMLCollectionOf<HTMLElement>;
   controls: HTMLElement[];
   indicator: HTMLElement | null;
@@ -96,6 +96,5 @@ declare class Carousel extends BaseComponent {
   /** Remove `Carousel` component from target. */
   dispose(): void;
 }
-//#endregion
-export { Carousel as default };
+export {};
 //# sourceMappingURL=carousel.d.mts.map

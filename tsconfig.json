@@ -1,26 +1,21 @@
 {
   // https://janessagarrow.com/blog/typescript-and-esbuild/
   "compilerOptions": {
-    "lib": [
-      "DOM",
-      "ESNext",
-      "DOM.Iterable",
-    ],
+    "lib": ["DOM", "ESNext", "DOM.Iterable"],
     //  "types": ["@types/node", "vite", "vite/client", "@thednp/event-listener", "@thednp/shorty"],
-    "types": [
-      "@thednp/event-listener",
-      "@thednp/shorty"
-    ],
+    "types": ["@thednp/event-listener", "@thednp/shorty"],
     "rootDir": "./",
-    "baseUrl": "./",
     "module": "ESNext",
     "target": "ESNext",
     "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
     "allowJs": true,
     "forceConsistentCasingInFileNames": true,
     "useDefineForClassFields": true,
     "strict": true,
     "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "isolatedModules": true,
@@ -33,21 +28,9 @@
     "checkJs": true,
     "skipLibCheck": true, // allows dts-bundle-generator to import from package.json
     "paths": {
-      "~/*": [
-        "./src/*"
-      ],
+      "~/*": ["./src/*"]
     }
   },
-  "include": [
-    "src/*",
-    "src/**/*",
-    "test"
-
-  ],
-  "exclude": [
-    "node_modules",
-    "experiments",
-    "coverage",
-    "dist"
-  ],
+  "include": ["src/*", "src/**/*", "test"],
+  "exclude": ["node_modules", "experiments", "coverage", "dist"]
 }

@@ -10,7 +10,7 @@ export interface PopoverOptions extends TooltipOptions {
 
 export interface PopoverEvent extends OriginalEvent {
   readonly type:
-    | string
+    // | string
     | "show.bs.popover"
     | "shown.bs.popover"
     | "hide.bs.popover"

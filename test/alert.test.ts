@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import getMarkup from "./fixtures/getMarkup.ts";
 import Alert from "../src/components/alert.ts";
 
@@ -8,7 +8,7 @@ describe("Alert Class Tests", () => {
   const wrapper = document.createElement("div");
   document.body.append(wrapper);
 
-  beforeEach( () => {
+  beforeEach(() => {
     wrapper.innerHTML = "";
   });
 
@@ -47,9 +47,7 @@ describe("Alert Class Tests", () => {
       timeout: 200,
     });
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="alert"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="alert"]')!;
     const instance = new Alert(element);
     expect(instance.element).to.equal(element);
     expect(instance.name).to.eq("Alert");
@@ -64,24 +62,17 @@ describe("Alert Class Tests", () => {
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="alert"]'), 100);
 
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="alert"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="alert"]')!;
     const instance = Alert.init(element);
     instance.close();
-    await vi.waitFor(
-      () => expect(container.querySelector('[data-test="alert"]')).to.be.null,
-      351,
-    );
+    await vi.waitFor(() => expect(container.querySelector('[data-test="alert"]')).to.be.null, 351);
   });
 
   it("Can do dispose() - keeps target in DOM", async () => {
     const container = getMarkup("alert");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="alert"]'), 351);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="alert"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="alert"]')!;
     const instance = Alert.init(element);
     instance.dispose();
     await vi.waitFor(() => {
@@ -94,26 +85,25 @@ describe("Alert Class Tests", () => {
     const container = getMarkup("alert");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="alert"]'), 351);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="alert"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="alert"]')!;
 
     element.classList.remove("fade");
     const instance = Alert.init(element);
     instance.dismiss?.click();
 
-    await vi.waitFor(() => {
-      expect(container.querySelector('[data-test="alert"]')).to.not.exist;
-    }, { timeout: 150 });
+    await vi.waitFor(
+      () => {
+        expect(container.querySelector('[data-test="alert"]')).to.not.exist;
+      },
+      { timeout: 150 },
+    );
   });
 
   it("CustomEvent can be prevented", async () => {
     const container = getMarkup("alert");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="alert"]'), 351);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="alert"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="alert"]')!;
     const instance = new Alert(element);
     element.addEventListener("close.bs.alert", function (e) {
       if (element.innerText.includes("Holy")) {

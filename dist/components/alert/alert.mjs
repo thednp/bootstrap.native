@@ -1,34 +1,22 @@
-/*!
-* Bootstrap Native Alert v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import { Data, ObjectKeys, createCustomEvent, dispatchEvent, emulateTransitionEnd, getAttribute, getInstance, hasClass, isElement, isString, mouseclickEvent, normalizeOptions, querySelector, removeClass } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#endregion
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/dataBsDismiss.ts
+// src/strings/dataBsDismiss.ts
 /**
 * Global namespace for most components `dismiss` option.
 */
 const dataBsDismiss = "data-bs-dismiss";
-//#endregion
-//#region src/strings/alertString.ts
+// src/strings/alertString.ts
 /** @type {string} */
 const alertString = "alert";
-//#endregion
-//#region src/strings/alertComponent.ts
+// src/strings/alertComponent.ts
 /** @type {string} */
 const alertComponent = "Alert";
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -37,11 +25,9 @@ const alertComponent = "Alert";
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -84,8 +70,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/alert.ts
+// src/components/alert.ts
 const alertSelector = `.${alertString}`;
 const alertDismissSelector = `[${dataBsDismiss}="${alertString}"]`;
 /**
@@ -97,8 +82,11 @@ const getAlertInstance = (element) => getInstance(element, alertComponent);
 * An `Alert` initialization callback.
 */
 const alertInitCallback = (element) => new Alert(element);
-const closeAlertEvent = createCustomEvent(`close.bs.${alertString}`);
-const closedAlertEvent = createCustomEvent(`closed.bs.${alertString}`);
+/** Returns a fresh `close.bs.alert` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const closeAlertEvent = () => createCustomEvent(`close.bs.${alertString}`);
+/** Returns a fresh `closed.bs.alert` event. */
+const closedAlertEvent = () => createCustomEvent(`closed.bs.${alertString}`);
 /**
 * Alert `transitionend` callback.
 *
@@ -106,7 +94,7 @@ const closedAlertEvent = createCustomEvent(`closed.bs.${alertString}`);
 */
 const alertTransitionEnd = (self) => {
 	const { element } = self;
-	dispatchEvent(element, closedAlertEvent);
+	dispatchEvent(element, closedAlertEvent());
 	self._toggleEventListeners();
 	self.dispose();
 	element.remove();
@@ -135,8 +123,9 @@ var Alert = class extends BaseComponent {
 		const { element, dismiss } = this;
 		if (!element || !hasClass(element, "show")) return;
 		if (e && dismiss && isDisabled(dismiss)) return;
-		dispatchEvent(element, closeAlertEvent);
-		if (closeAlertEvent.defaultPrevented) return;
+		const closeEvent = closeAlertEvent();
+		dispatchEvent(element, closeEvent);
+		if (closeEvent.defaultPrevented) return;
 		removeClass(element, showClass);
 		if (hasClass(element, "fade")) emulateTransitionEnd(element, () => alertTransitionEnd(this));
 		else alertTransitionEnd(this);
@@ -151,13 +140,17 @@ var Alert = class extends BaseComponent {
 		const { dismiss, close } = this;
 		if (dismiss) action(dismiss, mouseclickEvent, close);
 	};
-	/** Remove the component from target element. */
+	/**
+	* Remove the component from target element.
+	* Note: unlike `close()` (which dismisses and removes the element),
+	* `dispose()` only detaches listeners and unregisters the instance;
+	* the element itself stays in the DOM.
+	*/
 	dispose() {
 		this._toggleEventListeners();
 		super.dispose();
 	}
 };
-//#endregion
 export { Alert as default };
 
 //# sourceMappingURL=alert.mjs.map

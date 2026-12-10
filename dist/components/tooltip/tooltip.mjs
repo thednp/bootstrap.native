@@ -1,64 +1,49 @@
-/*!
-* Bootstrap Native Tooltip v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectAssign, ObjectKeys, Timer, addClass, ariaDescribedBy, closest, createCustomEvent, createElement, dispatchEvent, emulateTransitionEnd, focus, focusEvent, focusinEvent, focusoutEvent, getAttribute, getBoundingClientRect, getDocument, getDocumentBody, getDocumentElement, getElementStyle, getInstance, getNodeScroll, getParentNode, getRectRelativeToOffsetParent, getUID, getWindow, hasAttribute, hasClass, isApple, isArray, isElement, isFunction, isHTMLElement, isNode, isNodeList, isRTL, isShadowRoot, isString, isTableElement, mouseclickEvent, mousedownEvent, mouseenterEvent, mousehoverEvent, mouseleaveEvent, normalizeOptions, passiveHandler, querySelector, removeAttribute, removeClass, setAttribute, setElementStyle, toLowerCase, touchstartEvent } from "@thednp/shorty";
+import { Data, ObjectKeys, Timer, addClass, ariaDescribedBy, closest, createCustomEvent, createElement, dispatchEvent, emulateTransitionEnd, focus, focusEvent, focusinEvent, focusoutEvent, getAttribute, getBoundingClientRect, getDocument, getDocumentBody, getDocumentElement, getElementStyle, getInstance, getNodeScroll, getParentNode, getRectRelativeToOffsetParent, getUID, getWindow, hasAttribute, hasClass, isApple, isArray, isElement, isFunction, isHTMLElement, isNode, isNodeList, isRTL, isShadowRoot, isString, isTableElement, mouseclickEvent, mousedownEvent, mouseenterEvent, mousehoverEvent, mouseleaveEvent, normalizeOptions, passiveHandler, querySelector, removeAttribute, removeClass, setAttribute, setElementStyle, toLowerCase, touchstartEvent } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
 import PositionObserver from "@thednp/position-observer";
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/dataOriginalTitle.ts
+// src/strings/dataOriginalTitle.ts
 /**
 * Global namespace for `data-bs-title` attribute.
 */
 const dataOriginalTitle = "data-original-title";
-//#endregion
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/tooltipString.ts
+// src/strings/tooltipString.ts
 /** @type {string} */
 const tooltipString = "tooltip";
-//#endregion
-//#region src/strings/tooltipComponent.ts
+// src/strings/tooltipComponent.ts
 /** @type {string} */
 const tooltipComponent = "Tooltip";
-//#endregion
-//#region src/strings/popoverString.ts
+// src/strings/popoverString.ts
 /** @type {string} */
 const popoverString = "popover";
-//#endregion
-//#region src/strings/popoverComponent.ts
-/** @type {string} */
-const popoverComponent = "Popover";
-//#endregion
-//#region src/strings/modalString.ts
+// src/strings/modalString.ts
 /** @type {string} */
 const modalString = "modal";
-//#endregion
-//#region src/strings/offcanvasString.ts
+// src/strings/offcanvasString.ts
 /** @type {string} */
 const offcanvasString = "offcanvas";
-//#endregion
-//#region src/util/tipClassPositions.ts
+// src/util/tipClassPositions.ts
 const tipClassPositions = {
 	top: "top",
 	bottom: "bottom",
 	left: "start",
 	right: "end"
 };
-//#endregion
-//#region src/util/styleTip.ts
+// src/util/styleTip.ts
+const tipClassesRegex = /\b(top|bottom|start|end)+/;
+const horizontals = ["left", "right"];
+const verticals = ["top", "bottom"];
+/** Last applied placement+position per instance, for change-gated dispatch. */
+const lastApplied = /* @__PURE__ */ new WeakMap();
 /**
 * Style popovers and tooltips.
 *
@@ -66,7 +51,6 @@ const tipClassPositions = {
 */
 const styleTip = (self) => {
 	requestAnimationFrame(() => {
-		const tipClasses = /\b(top|bottom|start|end)+/;
 		const { element, tooltip, container, offsetParent, options, arrow } = self;
 		if (!tooltip) return;
 		const RTL = isRTL(element);
@@ -77,7 +61,16 @@ const styleTip = (self) => {
 			right: "",
 			bottom: ""
 		});
+		setElementStyle(arrow, {
+			top: "",
+			left: "",
+			right: "",
+			bottom: ""
+		});
 		const { offsetWidth: tipWidth, offsetHeight: tipHeight } = tooltip;
+		const arrowWidth = arrow.offsetWidth || 0;
+		const arrowHeight = arrow.offsetHeight || 0;
+		const arrowAdjust = arrowWidth / 2;
 		const { clientWidth: htmlcw, clientHeight: htmlch, offsetWidth: htmlow } = getDocumentElement(element);
 		let { placement } = options;
 		const { clientWidth: parentCWidth, offsetWidth: parentOWidth } = container;
@@ -90,12 +83,6 @@ const styleTip = (self) => {
 			x: scrollLeft,
 			y: scrollTop
 		});
-		setElementStyle(arrow, {
-			top: "",
-			left: "",
-			right: "",
-			bottom: ""
-		});
 		let topPosition = 0;
 		let bottomPosition = "";
 		let leftPosition = 0;
@@ -103,15 +90,10 @@ const styleTip = (self) => {
 		let arrowTop = "";
 		let arrowLeft = "";
 		let arrowRight = "";
-		const arrowWidth = arrow.offsetWidth || 0;
-		const arrowHeight = arrow.offsetHeight || 0;
-		const arrowAdjust = arrowWidth / 2;
 		let topExceed = elemRectTop - tipHeight - arrowHeight < 0;
 		let bottomExceed = elemRectTop + tipHeight + elemHeight + arrowHeight >= htmlch;
 		let leftExceed = elemRectLeft - tipWidth - arrowWidth < leftBoundry;
 		let rightExceed = elemRectLeft + tipWidth + elemWidth + arrowWidth >= rightBoundry;
-		const horizontals = ["left", "right"];
-		const verticals = ["top", "bottom"];
 		topExceed = horizontals.includes(placement) ? elemRectTop + elemHeight / 2 - tipHeight / 2 - arrowHeight < 0 : topExceed;
 		bottomExceed = horizontals.includes(placement) ? elemRectTop + tipHeight / 2 + elemHeight / 2 + arrowHeight >= htmlch : bottomExceed;
 		leftExceed = verticals.includes(placement) ? elemRectLeft + elemWidth / 2 - tipWidth / 2 < leftBoundry : leftExceed;
@@ -121,7 +103,7 @@ const styleTip = (self) => {
 		placement = placement === "bottom" && bottomExceed ? "top" : placement;
 		placement = placement === "left" && leftExceed ? "right" : placement;
 		placement = placement === "right" && rightExceed ? "left" : placement;
-		if (!tooltip.className.includes(placement)) tooltip.className = tooltip.className.replace(tipClasses, tipClassPositions[placement]);
+		if (!tooltip.className.includes(placement)) tooltip.className = tooltip.className.replace(tipClassesRegex, tipClassPositions[placement]);
 		if (horizontals.includes(placement)) {
 			if (placement === "left") leftPosition = elemOffsetLeft - tipWidth - arrowWidth;
 			else leftPosition = elemOffsetLeft + elemWidth + arrowWidth;
@@ -167,17 +149,66 @@ const styleTip = (self) => {
 			if (arrowLeft !== "") arrow.style.left = `${arrowLeft}px`;
 			else if (arrowRight !== "") arrow.style.right = `${arrowRight}px`;
 		}
-		dispatchEvent(element, createCustomEvent(`updated.bs.${toLowerCase(self.name)}`));
+		const appliedKey = `${placement}|${topPosition}|${bottomPosition}|${leftPosition}|${rightPosition}`;
+		if (lastApplied.get(self) !== appliedKey) {
+			lastApplied.set(self, appliedKey);
+			const updatedTooltipEvent = createCustomEvent(`updated.bs.${toLowerCase(self.name)}`);
+			dispatchEvent(element, updatedTooltipEvent);
+		}
 	});
 };
-//#endregion
-//#region src/strings/fadeClass.ts
+// src/strings/fadeClass.ts
 /**
 * Global namespace for most components `fade` class.
 */
 const fadeClass = "fade";
-//#endregion
-//#region src/util/setHtml.ts
+// src/util/sanitizeHtml.ts
+const dangerousTags = /* @__PURE__ */ new Set([
+	"script",
+	"iframe",
+	"object",
+	"embed",
+	"form",
+	"base",
+	"link",
+	"meta",
+	"style"
+]);
+const urlAttributes = /* @__PURE__ */ new Set([
+	"href",
+	"src",
+	"action",
+	"formaction",
+	"xlink:href",
+	"cite",
+	"background",
+	"poster"
+]);
+const dangerousUrl = /^\s*(javascript|vbscript|data\s*:\s*text\/html)/i;
+/**
+* Strips script-capable markup from parsed tooltip/popover content:
+* dangerous elements are removed, `on*` event-handler attributes are
+* dropped, and executable URL schemes are removed from URL attributes.
+* This is the default protection when no `sanitizeFn` option is supplied;
+* supply your own sanitizer (e.g. DOMPurify) for untrusted content.
+*
+* @param root the parsed fragment root to clean in place
+*/
+const sanitizeHtml = (root) => {
+	root.querySelectorAll("*").forEach((node) => {
+		const tag = node.nodeName.toLowerCase();
+		if (dangerousTags.has(tag)) {
+			node.remove();
+			return;
+		}
+		Array.from(node.attributes).forEach((attr) => {
+			const name = attr.name.toLowerCase();
+			const executableUrl = urlAttributes.has(name) && dangerousUrl.test(attr.value);
+			if (name.startsWith("on") || executableUrl) node.removeAttribute(attr.name);
+		});
+	});
+};
+// src/util/setHtml.ts
 /**
 * Append an existing `Element` to Popover / Tooltip component or HTML
 * markup string to be parsed & sanitized to be used as popover / tooltip content.
@@ -189,14 +220,22 @@ const fadeClass = "fade";
 const setHtml = (element, content, sanitizeFn) => {
 	if (isString(content) && content.length) {
 		let dirty = content.trim();
-		if (isFunction(sanitizeFn)) dirty = sanitizeFn(dirty);
-		const tempDocument = new DOMParser().parseFromString(dirty, "text/html");
-		element.append(...[...tempDocument.body.childNodes]);
+		const tempDocument = new DOMParser().parseFromString(isFunction(sanitizeFn) ? sanitizeFn(dirty) : dirty, "text/html");
+		if (!isFunction(sanitizeFn)) sanitizeHtml(tempDocument.body);
+		element.append(...tempDocument.body.childNodes);
 	} else if (isHTMLElement(content)) element.append(content);
-	else if (isNodeList(content) || isArray(content) && content.every(isNode)) element.append(...[...content]);
+	else if (isNodeList(content) || isArray(content) && content.every(isNode)) element.append(...Array.from(content));
 };
-//#endregion
-//#region src/util/createTip.ts
+// src/util/createHTMLElement.ts
+/**
+* `createElement` asserting a non-undefined result. Centralizes the cast
+* shorty's `T | undefined` return otherwise forces at every call site.
+*
+* @param param tag name or attribute object
+* @returns the new element
+*/
+const createHTMLElement = (param) => createElement(param);
+// src/util/createTip.ts
 /**
 * Creates a new tooltip / popover.
 *
@@ -218,7 +257,7 @@ const createTip = (self) => {
 	let tooltipTemplate;
 	if (isHTMLElement(template)) tooltipTemplate = template;
 	else {
-		const htmlMarkup = createElement("div");
+		const htmlMarkup = createHTMLElement("div");
 		setHtml(htmlMarkup, template, sanitizeFn);
 		tooltipTemplate = htmlMarkup.firstChild;
 	}
@@ -234,29 +273,32 @@ const createTip = (self) => {
 	const { arrow } = self;
 	if (isHTMLElement(title)) titleParts = [title.cloneNode(true)];
 	else {
-		const tempTitle = createElement("div");
+		const tempTitle = createHTMLElement("div");
 		setHtml(tempTitle, title, sanitizeFn);
-		titleParts = [...[...tempTitle.childNodes]];
+		titleParts = [...tempTitle.childNodes];
 	}
 	if (isHTMLElement(content)) contentParts = [content.cloneNode(true)];
 	else {
-		const tempContent = createElement("div");
+		const tempContent = createHTMLElement("div");
 		setHtml(tempContent, content, sanitizeFn);
-		contentParts = [...[...tempContent.childNodes]];
+		contentParts = [...tempContent.childNodes];
 	}
-	if (dismissible) if (title) if (isHTMLElement(btnClose)) titleParts = [...titleParts, btnClose.cloneNode(true)];
-	else {
-		const tempBtn = createElement("div");
-		setHtml(tempBtn, btnClose, sanitizeFn);
-		titleParts = [...titleParts, tempBtn.firstChild];
-	}
-	else {
-		if (tooltipHeader) tooltipHeader.remove();
-		if (isHTMLElement(btnClose)) contentParts = [...contentParts, btnClose.cloneNode(true)];
-		else {
-			const tempBtn = createElement("div");
-			setHtml(tempBtn, btnClose, sanitizeFn);
-			contentParts = [...contentParts, tempBtn.firstChild];
+	if (dismissible) {
+		if (title) {
+			if (isHTMLElement(btnClose)) titleParts = [...titleParts, btnClose.cloneNode(true)];
+			else {
+				const tempBtn = createHTMLElement("div");
+				setHtml(tempBtn, btnClose, sanitizeFn);
+				titleParts = [...titleParts, tempBtn.firstChild];
+			}
+		} else {
+			if (tooltipHeader) tooltipHeader.remove();
+			if (isHTMLElement(btnClose)) contentParts = [...contentParts, btnClose.cloneNode(true)];
+			else {
+				const tempBtn = createHTMLElement("div");
+				setHtml(tempBtn, btnClose, sanitizeFn);
+				contentParts = [...contentParts, tempBtn.firstChild];
+			}
 		}
 	}
 	if (!isTooltip) {
@@ -271,9 +313,8 @@ const createTip = (self) => {
 	if (customClass && !hasClass(tooltip, customClass)) addClass(tooltip, customClass);
 	if (!hasClass(tooltip, placementClass)) addClass(tooltip, placementClass);
 };
-//#endregion
-//#region src/util/popupContainer.ts
-const popupContainer = createElement({
+// src/util/popupContainer.ts
+const popupContainer = createHTMLElement({
 	tagName: "div",
 	className: "popup-container"
 });
@@ -298,8 +339,7 @@ const hasPopup = (target, customContainer) => {
 	const lookup = isNode(customContainer) && customContainer.nodeName !== "BODY" ? customContainer : popupContainer;
 	return isNode(target) && lookup.contains(target);
 };
-//#endregion
-//#region src/util/getElementContainer.ts
+// src/util/getElementContainer.ts
 /**
 * Returns an `HTMLElement` to be used as default value for *options.container*
 * for `Tooltip` / `Popover` components.
@@ -317,13 +357,12 @@ const getElementContainer = (element) => {
 		parentNode = getParentNode(parentNode);
 		if (!(isShadowRoot(parentNode) || isTableElement(parentNode))) containers.push(parentNode);
 	}
-	return containers.find((c, i) => {
-		if ((getElementStyle(c, "position") !== "relative" || getElementStyle(c, "position") === "relative" && c.offsetHeight !== c.scrollHeight) && containers.slice(i + 1).every((r) => getElementStyle(r, "position") === "static")) return c;
-		return null;
-	}) || getDocument(element).body;
+	const positions = containers.map((c) => getElementStyle(c, "position"));
+	const suffixStatic = Array.from({ length: containers.length + 1 }, () => true);
+	for (let i = containers.length - 1; i >= 0; i -= 1) suffixStatic[i] = suffixStatic[i + 1] && positions[i] === "static";
+	return containers.find((c, i) => (positions[i] !== "relative" || c.offsetHeight !== c.scrollHeight) && suffixStatic[i + 1]) || getDocument(element).body;
 };
-//#endregion
-//#region src/util/getTipTemplate.ts
+// src/util/getTipTemplate.ts
 /**
 * Returns a template for Popover / Tooltip.
 *
@@ -338,8 +377,7 @@ const getTipTemplate = (tipType) => {
 	const body = `<div class="${bodyClass}"></div>`;
 	return `<div class="${tipType}" role="${tooltipString}">${header + arrow + body}</div>`;
 };
-//#endregion
-//#region src/util/tooltipDefaults.ts
+// src/util/tooltipDefaults.ts
 const tooltipDefaults = {
 	template: getTipTemplate(tooltipString),
 	title: "",
@@ -354,11 +392,9 @@ const tooltipDefaults = {
 	dismissible: false,
 	btnClose: ""
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -401,15 +437,14 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/tooltip.ts
+// src/components/tooltip.ts
 const tooltipSelector = `[${dataBsToggle}="${tooltipString}"],[data-tip="${tooltipString}"]`;
 const titleAttr = "title";
 /**
 * Static method which returns an existing `Tooltip` instance associated
 * to a target `Element`.
 */
-let getTooltipInstance = (element) => getInstance(element, tooltipComponent);
+const getTooltipInstance = (element) => getInstance(element, tooltipComponent);
 /**
 * A `Tooltip` initialization callback.
 */
@@ -439,9 +474,13 @@ const hasTip = (self) => {
 * @param self the `Tooltip` instance
 * @param callback the parent dispose callback
 */
+/** Timer key for the deferred dispose completion. */
+const tooltipDisposeKey = "tooltipDispose";
 const disposeTooltipComplete = (self, callback) => {
 	const { element } = self;
 	self._toggleEventListeners();
+	toggleTooltipOpenHandlers(self);
+	removeTooltip(self);
 	if (hasAttribute(element, "data-original-title") && self.name === "Tooltip") toggleTooltipTitle(self);
 	if (callback) callback();
 };
@@ -489,10 +528,10 @@ const tooltipHiddenAction = (self) => {
 */
 const toggleTooltipOpenHandlers = (self, add) => {
 	const action = add ? addListener : removeListener;
-	const { element, tooltip } = self;
+	const { element } = self;
 	const parentModal = closest(element, `.${modalString}`);
 	const parentOffcanvas = closest(element, `.${offcanvasString}`);
-	if (add) [element, tooltip].forEach((target) => self._observer.observe(target));
+	if (add) self._observer.observe(element);
 	else self._observer.disconnect();
 	if (parentModal) action(parentModal, `hide.bs.${modalString}`, self.handleHide);
 	if (parentOffcanvas) action(parentOffcanvas, `hide.bs.${offcanvasString}`, self.handleHide);
@@ -524,14 +563,11 @@ var Tooltip = class extends BaseComponent {
 		const { element } = this;
 		const isTooltip = this.name === tooltipComponent;
 		const tipString = isTooltip ? tooltipString : popoverString;
-		const tipComponent = isTooltip ? tooltipComponent : popoverComponent;
-		getTooltipInstance = (elem) => getInstance(elem, tipComponent);
 		this.enabled = true;
 		/** Set unique ID for `aria-describedby`. */
 		this.id = `${tipString}-${getUID(element, tipString)}`;
 		const { options } = this;
 		if (!options.title && isTooltip || !isTooltip && !options.content) return;
-		ObjectAssign(tooltipDefaults, { titleAttr: "" });
 		if (hasAttribute(element, titleAttr) && isTooltip && typeof options.title === "string") toggleTooltipTitle(this, options.title);
 		const container = getElementContainer(element);
 		const offsetParent = [
@@ -673,20 +709,19 @@ var Tooltip = class extends BaseComponent {
 	};
 	/** Removes the `Tooltip` from the target element. */
 	dispose() {
-		const { tooltip, options } = this;
-		const clone = {
-			...this,
-			name: this.name
-		};
-		const callback = () => setTimeout(() => disposeTooltipComplete(clone, () => super.dispose()), 17);
-		if (options.animation && hasTip(clone)) {
+		const { element, tooltip } = this;
+		const clone = Object.assign({}, this, { name: this.name });
+		const callback = () => Timer.set(element, () => {
+			Timer.clear(element, tooltipDisposeKey);
+			disposeTooltipComplete(clone, () => super.dispose());
+		}, 17, tooltipDisposeKey);
+		if (hasTip(clone)) {
 			this.options.delay = 0;
 			this.hide();
 			emulateTransitionEnd(tooltip, callback);
 		} else callback();
 	}
 };
-//#endregion
 export { Tooltip as default };
 
 //# sourceMappingURL=tooltip.mjs.map

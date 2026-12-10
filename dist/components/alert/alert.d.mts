@@ -1,18 +1,7 @@
-/*!
-* Bootstrap Native Alert v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import { PointerEvent } from "@thednp/shorty";
-
-//#region src/interface/baseComponent.d.ts
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -30,13 +19,20 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/components/alert.d.ts
+/**
+ * Static method which returns an existing `Alert` instance associated
+ * to a target `Element`.
+ */
+declare const getAlertInstance: (element: Element) => Alert | null;
+/**
+ * An `Alert` initialization callback.
+ */
+declare const alertInitCallback: (element: Element) => Alert;
 /** Creates a new Alert instance. */
-declare class Alert extends BaseComponent {
+export default class Alert extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Alert;
-  static getInstance: (element: Element) => Alert | null;
+  static init: typeof alertInitCallback;
+  static getInstance: typeof getAlertInstance;
   dismiss: HTMLElement | null;
   constructor(target: Element | string);
   /** Returns component name string. */
@@ -53,9 +49,13 @@ declare class Alert extends BaseComponent {
    * @param add when `true`, event listener is added
    */
   _toggleEventListeners: (add?: boolean) => void;
-  /** Remove the component from target element. */
+  /**
+   * Remove the component from target element.
+   * Note: unlike `close()` (which dismisses and removes the element),
+   * `dispose()` only detaches listeners and unregisters the instance;
+   * the element itself stays in the DOM.
+   */
   dispose(): void;
 }
-//#endregion
-export { Alert as default };
+export {};
 //# sourceMappingURL=alert.d.mts.map

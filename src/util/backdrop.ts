@@ -1,6 +1,5 @@
 import {
   addClass,
-  createElement,
   getDocument,
   getDocumentBody,
   hasClass,
@@ -14,6 +13,7 @@ import showClass from "../strings/showClass";
 import modalString from "../strings/modalString";
 import offcanvasString from "../strings/offcanvasString";
 import { resetScrollbar } from "./scrollbar";
+import createHTMLElement from "./createHTMLElement";
 import { appendPopup, removePopup } from "./popupContainer";
 
 const backdropString = "backdrop";
@@ -23,7 +23,10 @@ const modalActiveSelector = `.${modalString}.${showClass}`;
 const offcanvasActiveSelector = `.${offcanvasString}.${showClass}`;
 
 // any document would suffice
-const overlay = createElement("div") as HTMLElement;
+const overlay = createHTMLElement("div");
+
+/** The element most recently opened with an overlay, if still open. */
+let currentOpenElement: HTMLElement | null = null;
 
 /**
  * Returns the current active modal / offcancas element.
@@ -32,10 +35,12 @@ const overlay = createElement("div") as HTMLElement;
  * @returns the requested element
  */
 const getCurrentOpen = (element?: Element) => {
-  return querySelector(
-    `${modalActiveSelector},${offcanvasActiveSelector}`,
-    getDocument(element),
-  );
+  // fast path: tracked element is still connected and shown
+  // (stale references are re-checked on every call, so no clearing needed)
+  if (currentOpenElement?.isConnected && hasClass(currentOpenElement, showClass)) {
+    return currentOpenElement;
+  }
+  return querySelector(`${modalActiveSelector},${offcanvasActiveSelector}`, getDocument(element));
 };
 
 /**
@@ -58,13 +63,10 @@ const toggleOverlayType = (isModal?: boolean) => {
  * @param hasFade
  * @param isModal
  */
-const appendOverlay = (
-  element: Element,
-  hasFade: boolean,
-  isModal?: boolean,
-) => {
+const appendOverlay = (element: Element, hasFade: boolean, isModal?: boolean) => {
   toggleOverlayType(isModal);
   appendPopup(overlay, getDocumentBody(element));
+  currentOpenElement = element as HTMLElement;
   if (hasFade) addClass(overlay, fadeClass);
 };
 

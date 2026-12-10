@@ -1,4 +1,4 @@
-import { Data, getElementsByTagName, matches } from "@thednp/shorty";
+import { Data, querySelectorAll } from "@thednp/shorty";
 
 import { addListener } from "@thednp/event-listener";
 
@@ -68,10 +68,23 @@ type Component =
  */
 const initComponentDataAPI = (
   callback: (el: Element) => Component,
-  collection: HTMLCollectionOf<Element> | Element[],
+  collection: ArrayLike<Element>,
 ) => {
-  [...collection].forEach((x) => callback(x));
+  Array.from(collection).forEach((x) => {
+    // one bad element must not abort initialization of the remaining ones
+    // istanbul ignore next @preserve
+    try {
+      callback(x);
+    } catch {
+      /* ignore invalid elements */
+    }
+  });
 };
+
+/** Anything disposable (every BSN component instance). */
+interface Disposable {
+  dispose: () => void;
+}
 
 /**
  * Remove one component from a target container element or all in the page.
@@ -79,13 +92,13 @@ const initComponentDataAPI = (
  * @param component the component name
  * @param context parent `Node`
  */
-const removeComponentDataAPI = <T>(component: string, context: ParentNode) => {
-  const compData = Data.getAllFor(component) as Map<Element, T>;
+const removeComponentDataAPI = (component: string, context: ParentNode) => {
+  const compData = Data.getAllFor<Disposable>(component);
 
   if (compData) {
     [...compData].forEach(([element, instance]) => {
       if (context.contains(element)) {
-        (instance as T & { dispose: () => void }).dispose();
+        instance.dispose();
       }
     });
   }
@@ -98,14 +111,9 @@ const removeComponentDataAPI = <T>(component: string, context: ParentNode) => {
  */
 export const initCallback = (context?: ParentNode) => {
   const lookUp = context && context.nodeName ? context : document;
-  const elemCollection = [...getElementsByTagName<Element>("*", lookUp)];
 
   componentsList.forEach((cs) => {
-    const { init, selector } = cs;
-    initComponentDataAPI(
-      init,
-      elemCollection.filter((item) => matches(item, selector)),
-    );
+    initComponentDataAPI(cs.init, querySelectorAll(cs.selector, lookUp));
   });
 };
 

@@ -1,6 +1,5 @@
 import {
   addClass,
-  createElement,
   hasClass,
   isHTMLElement,
   isRTL,
@@ -14,6 +13,7 @@ import popoverString from "../strings/popoverString";
 import fadeClass from "../strings/fadeClass";
 import tipClassPositions from "./tipClassPositions";
 import setHtml from "./setHtml";
+import createHTMLElement from "./createHTMLElement";
 import Tooltip from "../components/tooltip";
 import Popover from "../components/popover";
 
@@ -55,7 +55,7 @@ const createTip = (self: Tooltip | Popover) => {
   if (isHTMLElement(template)) {
     tooltipTemplate = template;
   } else {
-    const htmlMarkup = createElement("div") as HTMLElement;
+    const htmlMarkup = createHTMLElement("div");
     setHtml(htmlMarkup, template, sanitizeFn);
     tooltipTemplate = htmlMarkup.firstChild as HTMLElement;
   }
@@ -71,33 +71,28 @@ const createTip = (self: Tooltip | Popover) => {
   setAttribute(tooltip, "id", id);
   setAttribute(tooltip, "role", tooltipString);
 
-  const bodyClass = isTooltip
-    ? `${tooltipString}-inner`
-    : `${popoverString}-body`;
+  const bodyClass = isTooltip ? `${tooltipString}-inner` : `${popoverString}-body`;
   const tooltipHeader = isTooltip
     ? null
     : querySelector<HTMLElement>(`.${popoverString}-header`, tooltip);
   const tooltipBody = querySelector<HTMLElement>(`.${bodyClass}`, tooltip);
 
   // set arrow and enable access for styleTip
-  self.arrow = querySelector<HTMLElement>(
-    `.${tipString}-arrow`,
-    tooltip,
-  ) as HTMLElement;
+  self.arrow = querySelector<HTMLElement>(`.${tipString}-arrow`, tooltip) as HTMLElement;
   const { arrow } = self;
 
   if (isHTMLElement(title)) titleParts = [title.cloneNode(true)];
   else {
-    const tempTitle = createElement("div") as HTMLElement;
+    const tempTitle = createHTMLElement("div");
     setHtml(tempTitle, title, sanitizeFn);
-    titleParts = [...[...tempTitle.childNodes]];
+    titleParts = [...tempTitle.childNodes];
   }
 
   if (isHTMLElement(content)) contentParts = [content.cloneNode(true)];
   else {
-    const tempContent = createElement("div") as HTMLElement;
+    const tempContent = createHTMLElement("div");
     setHtml(tempContent, content, sanitizeFn);
-    contentParts = [...[...tempContent.childNodes]];
+    contentParts = [...tempContent.childNodes];
   }
 
   // set dismissible button
@@ -106,7 +101,7 @@ const createTip = (self: Tooltip | Popover) => {
       if (isHTMLElement(btnClose)) {
         titleParts = [...titleParts, btnClose.cloneNode(true)];
       } else {
-        const tempBtn = createElement("div") as HTMLElement;
+        const tempBtn = createHTMLElement("div");
         setHtml(tempBtn, btnClose, sanitizeFn);
         titleParts = [...titleParts, tempBtn.firstChild as Node];
       }
@@ -116,7 +111,7 @@ const createTip = (self: Tooltip | Popover) => {
       if (isHTMLElement(btnClose)) {
         contentParts = [...contentParts, btnClose.cloneNode(true)];
       } else {
-        const tempBtn = createElement("div") as HTMLElement;
+        const tempBtn = createHTMLElement("div");
         setHtml(tempBtn, btnClose, sanitizeFn);
         contentParts = [...contentParts, tempBtn.firstChild as Node];
       }
@@ -137,8 +132,7 @@ const createTip = (self: Tooltip | Popover) => {
     }
     // set btn
     // istanbul ignore next @preserve
-    self.btn = querySelector<HTMLButtonElement>(".btn-close", tooltip) ||
-      undefined;
+    self.btn = querySelector<HTMLButtonElement>(".btn-close", tooltip) || undefined;
   } else if (title && tooltipBody) setHtml(tooltipBody, title, sanitizeFn);
 
   // Bootstrap 5.2.x

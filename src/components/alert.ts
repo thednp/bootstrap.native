@@ -7,7 +7,7 @@ import {
   getInstance,
   hasClass,
   mouseclickEvent,
-  PointerEvent,
+  type PointerEvent,
   querySelector,
   removeClass,
 } from "@thednp/shorty";
@@ -33,8 +33,7 @@ const alertDismissSelector = `[${dataBsDismiss}="${alertString}"]`;
  * Static method which returns an existing `Alert` instance associated
  * to a target `Element`.
  */
-const getAlertInstance = (element: Element) =>
-  getInstance<Alert>(element, alertComponent);
+const getAlertInstance = (element: Element) => getInstance<Alert>(element, alertComponent);
 
 /**
  * An `Alert` initialization callback.
@@ -43,12 +42,14 @@ const alertInitCallback = (element: Element) => new Alert(element);
 
 // ALERT CUSTOM EVENTS
 // ===================
-const closeAlertEvent = createCustomEvent<Record<string, never>, AlertEvent>(
-  `close.bs.${alertString}`,
-);
-const closedAlertEvent = createCustomEvent<Record<string, never>, AlertEvent>(
-  `closed.bs.${alertString}`,
-);
+/** Returns a fresh `close.bs.alert` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const closeAlertEvent = () =>
+  createCustomEvent<Record<string, never>, AlertEvent>(`close.bs.${alertString}`);
+
+/** Returns a fresh `closed.bs.alert` event. */
+const closedAlertEvent = () =>
+  createCustomEvent<Record<string, never>, AlertEvent>(`closed.bs.${alertString}`);
 
 // ALERT EVENT HANDLER
 // ===================
@@ -59,7 +60,7 @@ const closedAlertEvent = createCustomEvent<Record<string, never>, AlertEvent>(
  */
 const alertTransitionEnd = (self: Alert) => {
   const { element } = self;
-  dispatchEvent(element, closedAlertEvent);
+  dispatchEvent(element, closedAlertEvent());
 
   self._toggleEventListeners();
   self.dispose();
@@ -79,10 +80,7 @@ export default class Alert extends BaseComponent {
     super(target);
 
     // the dismiss button
-    this.dismiss = querySelector<HTMLElement>(
-      alertDismissSelector,
-      this.element,
-    );
+    this.dismiss = querySelector<HTMLElement>(alertDismissSelector, this.element);
 
     // add event listener
     this._toggleEventListeners(true);
@@ -107,9 +105,10 @@ export default class Alert extends BaseComponent {
     if (!element || !hasClass(element, showClass)) return;
     // istanbul ignore if @preserve
     if (e && dismiss && isDisabled(dismiss)) return;
-    dispatchEvent(element, closeAlertEvent);
+    const closeEvent = closeAlertEvent();
+    dispatchEvent(element, closeEvent);
 
-    if (closeAlertEvent.defaultPrevented) return;
+    if (closeEvent.defaultPrevented) return;
 
     removeClass(element, showClass);
 
@@ -131,7 +130,12 @@ export default class Alert extends BaseComponent {
     }
   };
 
-  /** Remove the component from target element. */
+  /**
+   * Remove the component from target element.
+   * Note: unlike `close()` (which dismisses and removes the element),
+   * `dispose()` only detaches listeners and unregisters the instance;
+   * the element itself stays in the DOM.
+   */
   dispose() {
     this._toggleEventListeners();
     super.dispose();

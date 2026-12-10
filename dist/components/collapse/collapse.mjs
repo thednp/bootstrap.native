@@ -1,58 +1,73 @@
-/*!
-* Bootstrap Native Collapse v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectKeys, Timer, addClass, ariaExpanded, closest, createCustomEvent, dispatchEvent, emulateTransitionEnd, getAttribute, getDocument, getInstance, hasClass, isElement, isHTMLElement, isString, mouseclickEvent, noop, normalizeOptions, querySelector, querySelectorAll, reflow, removeClass, setAttribute, setElementStyle } from "@thednp/shorty";
+import { Data, ObjectKeys, Timer, addClass, ariaExpanded, closest, createCustomEvent, dispatchEvent, emulateTransitionEnd, getAttribute, getDocument, getInstance, hasAttribute, hasClass, isElement, isHTMLElement, isString, mouseclickEvent, noop, normalizeOptions, querySelector, querySelectorAll, reflow, removeClass, setAttribute, setElementStyle } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/collapsingClass.ts
+// src/strings/collapsingClass.ts
 /**
 * Global namespace for most components `collapsing` class.
 * As used by `Collapse` / `Tab`.
 */
 const collapsingClass = "collapsing";
-//#endregion
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/collapseString.ts
+// src/strings/collapseString.ts
 /** @type {string} */
 const collapseString = "collapse";
-//#endregion
-//#region src/strings/collapseComponent.ts
+// src/strings/collapseComponent.ts
 /** @type {string} */
 const collapseComponent = "Collapse";
-//#endregion
-//#region src/strings/dataBsTarget.ts
+// src/strings/dataBsTarget.ts
 /**
 * Global namespace for most components `target` option.
 */
 const dataBsTarget = "data-bs-target";
-//#endregion
-//#region src/strings/dataBsParent.ts
+// src/strings/dataBsParent.ts
 /**
 * Global namespace for most components `parent` option.
 */
 const dataBsParent = "data-bs-parent";
-//#endregion
-//#region src/strings/dataBsContainer.ts
+// src/strings/dataBsContainer.ts
 /**
 * Global namespace for most components `container` option.
 */
 const dataBsContainer = "data-bs-container";
-//#endregion
-//#region src/util/getTargetElement.ts
+// src/util/isEmptyAnchor.ts
+/**
+* Checks if an *event.target* or its parent has an `href="#"` value.
+* We need to prevent jumping around onclick, don't we?
+*
+* @param element the target element
+* @returns the query result
+*/
+const isEmptyAnchor = (element) => {
+	const parentAnchor = closest(element, "A");
+	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
+};
+// src/util/getTargetElement.ts
+/**
+* Resolves a selector-ish attribute value to an element, returning `null`
+* for invalid selectors (e.g. `href="#"`) instead of throwing.
+*
+* @param element the trigger element
+* @param att the attribute name
+* @param doc owner document of the trigger
+* @returns the resolved element or `null`
+*/
+const resolveTarget = (element, att, doc) => {
+	const attValue = getAttribute(element, att);
+	if (!attValue || att === "href" && isEmptyAnchor(element)) return null;
+	try {
+		return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
+	} catch {
+		return null;
+	}
+};
 /**
 * Returns the `Element` that THIS one targets
 * via `data-bs-target`, `href`, `data-bs-parent` or `data-bs-container`.
@@ -68,17 +83,49 @@ const getTargetElement = (element) => {
 		"href"
 	];
 	const doc = getDocument(element);
-	return targetAttr.map((att) => {
-		const attValue = getAttribute(element, att);
-		if (attValue) return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
-		return null;
-	}).filter((x) => x)[0];
+	return targetAttr.map((att) => resolveTarget(element, att, doc)).filter((x) => x)[0];
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/util/getTriggers.ts
+/**
+* Returns all toggle triggers in the document that target the given element.
+*
+* @param element the component element
+* @param selector toggle selector for the component
+* @returns trigger elements pointing at `element`
+*/
+const getTriggers = (element, selector) => [...querySelectorAll(selector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+// src/util/clearTimers.ts
+/**
+* Clears every timer registered for an element, keyed and unkeyed.
+* (`Timer.clear(element)` alone only clears the unkeyed slot.)
+*
+* @param element the element whose timers are cleared
+* @param keys timer keys registered via `Timer.set(element, cb, delay, key)`
+*/
+const clearTimers = (element, ...keys) => {
+	keys.forEach((key) => Timer.clear(element, key));
+	Timer.clear(element);
+};
+// src/util/safeQuery.ts
+/**
+* `querySelector` that returns `null` for invalid selector strings
+* instead of throwing a `SyntaxError` `DOMException` (e.g. an invalid
+* `data-bs-target` / `options.target` / `options.parent` value).
+*
+* @param selector the selector to resolve
+* @param parent optional parent node to search within
+* @returns the matched element or `null`
+*/
+const safeQuerySelector = (selector, parent) => {
+	try {
+		return querySelector(selector, parent);
+	} catch {
+		return null;
+	}
+};
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -121,8 +168,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -131,8 +177,7 @@ var BaseComponent = class {
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/components/collapse.ts
+// src/components/collapse.ts
 const collapseSelector = `.${collapseString}`;
 const collapseToggleSelector = `[${dataBsToggle}="${collapseString}"]`;
 const collapseDefaults = { parent: null };
@@ -145,10 +190,15 @@ const getCollapseInstance = (element) => getInstance(element, collapseComponent)
 * A `Collapse` initialization callback.
 */
 const collapseInitCallback = (element) => new Collapse(element);
-const showCollapseEvent = createCustomEvent(`show.bs.${collapseString}`);
-const shownCollapseEvent = createCustomEvent(`shown.bs.${collapseString}`);
-const hideCollapseEvent = createCustomEvent(`hide.bs.${collapseString}`);
-const hiddenCollapseEvent = createCustomEvent(`hidden.bs.${collapseString}`);
+/** Returns a fresh `show.bs.collapse` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showCollapseEvent = () => createCustomEvent(`show.bs.${collapseString}`);
+/** Returns a fresh `shown.bs.collapse` event. */
+const shownCollapseEvent = () => createCustomEvent(`shown.bs.${collapseString}`);
+/** Returns a fresh `hide.bs.collapse` event. */
+const hideCollapseEvent = () => createCustomEvent(`hide.bs.${collapseString}`);
+/** Returns a fresh `hidden.bs.collapse` event. */
+const hiddenCollapseEvent = () => createCustomEvent(`hidden.bs.${collapseString}`);
 /**
 * Expand the designated `Element`.
 *
@@ -156,8 +206,9 @@ const hiddenCollapseEvent = createCustomEvent(`hidden.bs.${collapseString}`);
 */
 const expandCollapse = (self) => {
 	const { element, parent, triggers } = self;
-	dispatchEvent(element, showCollapseEvent);
-	if (!showCollapseEvent.defaultPrevented) {
+	const showEvent = showCollapseEvent();
+	dispatchEvent(element, showEvent);
+	if (!showEvent.defaultPrevented) {
 		Timer.set(element, noop, 17);
 		if (parent) Timer.set(parent, noop, 17);
 		addClass(element, collapsingClass);
@@ -171,7 +222,7 @@ const expandCollapse = (self) => {
 			addClass(element, collapseString);
 			addClass(element, showClass);
 			setElementStyle(element, { height: "" });
-			dispatchEvent(element, shownCollapseEvent);
+			dispatchEvent(element, shownCollapseEvent());
 		});
 	}
 };
@@ -182,8 +233,9 @@ const expandCollapse = (self) => {
 */
 const collapseContent = (self) => {
 	const { element, parent, triggers } = self;
-	dispatchEvent(element, hideCollapseEvent);
-	if (!hideCollapseEvent.defaultPrevented) {
+	const hideEvent = hideCollapseEvent();
+	dispatchEvent(element, hideEvent);
+	if (!hideEvent.defaultPrevented) {
 		Timer.set(element, noop, 17);
 		if (parent) Timer.set(parent, noop, 17);
 		setElementStyle(element, { height: `${element.scrollHeight}px` });
@@ -199,7 +251,7 @@ const collapseContent = (self) => {
 			removeClass(element, collapsingClass);
 			addClass(element, collapseString);
 			setElementStyle(element, { height: "" });
-			dispatchEvent(element, hiddenCollapseEvent);
+			dispatchEvent(element, hiddenCollapseEvent());
 		});
 	}
 };
@@ -231,8 +283,8 @@ var Collapse = class extends BaseComponent {
 		super(target, config);
 		const { element, options } = this;
 		const doc = getDocument(element);
-		this.triggers = [...querySelectorAll(collapseToggleSelector, doc)].filter((btn) => getTargetElement(btn) === element);
-		this.parent = isHTMLElement(options.parent) ? options.parent : isString(options.parent) ? getTargetElement(element) || querySelector(options.parent, doc) : null;
+		this.triggers = getTriggers(element, collapseToggleSelector);
+		this.parent = isHTMLElement(options.parent) ? options.parent : isString(options.parent) ? getTargetElement(element) || safeQuerySelector(options.parent, doc) : null;
 		this._toggleEventListeners(true);
 	}
 	/**
@@ -294,11 +346,13 @@ var Collapse = class extends BaseComponent {
 	};
 	/** Remove the `Collapse` component from the target `Element`. */
 	dispose() {
+		const { element, parent } = this;
 		this._toggleEventListeners();
+		clearTimers(element);
+		if (parent) clearTimers(parent);
 		super.dispose();
 	}
 };
-//#endregion
 export { Collapse as default };
 
 //# sourceMappingURL=collapse.mjs.map

@@ -1,14 +1,13 @@
 /* Native JavaScript for Bootstrap 5 | Button
 ---------------------------------------------*/
 import {
-  addClass,
   ariaPressed,
   getInstance,
   hasClass,
   mouseclickEvent,
   PointerEvent,
-  removeClass,
   setAttribute,
+  toggleClass,
 } from "@thednp/shorty";
 
 import { addListener, removeListener } from "@thednp/event-listener";
@@ -28,8 +27,7 @@ const buttonSelector = `[${dataBsToggle}="${buttonString}"]`;
  * Static method which returns an existing `Button` instance associated
  * to a target `Element`.
  */
-const getButtonInstance = (element: Element) =>
-  getInstance<Button>(element, buttonComponent);
+const getButtonInstance = (element: Element) => getInstance<Button>(element, buttonComponent);
 
 /** A `Button` initialization callback. */
 const buttonInitCallback = (element: Element) => new Button(element);
@@ -82,10 +80,9 @@ export default class Button extends BaseComponent {
     const { element, isActive } = this;
     // istanbul ignore if @preserve
     if (isDisabled(element)) return;
-    const action = isActive ? removeClass : addClass;
-    action(element, activeClass);
+    toggleClass(element, activeClass, !isActive);
     setAttribute(element, ariaPressed, isActive ? "false" : "true");
-    this.isActive = hasClass(element, activeClass);
+    this.isActive = !isActive;
   };
 
   // BUTTON PRIVATE METHOD

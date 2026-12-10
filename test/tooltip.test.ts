@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from 'vitest/browser';
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import getMarkup from "./fixtures/getMarkup.ts";
 
 import Tooltip from "../src/components/tooltip.ts";
@@ -15,10 +15,10 @@ describe("Tooltip Class Tests", () => {
   const wrapper = document.createElement("div");
   document.body.append(wrapper);
 
-  beforeEach( () => {
+  beforeEach(() => {
     wrapper.innerHTML = "";
-    const popContainer = document.body.querySelector('.popup-container');
-    if (popContainer) popContainer.innerHTML = '';
+    const popContainer = document.body.querySelector(".popup-container");
+    if (popContainer) popContainer.innerHTML = "";
   });
   afterEach(async () => {
     await page.viewport(414, 896);
@@ -43,9 +43,7 @@ describe("Tooltip Class Tests", () => {
     const container = getMarkup("tooltip");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="tooltip"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="tooltip"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="tooltip"]')!;
     const instance = Popover.init(element);
 
     expect(instance.tooltip).to.be.undefined;
@@ -56,9 +54,7 @@ describe("Tooltip Class Tests", () => {
     const container = getMarkup("tooltip");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="tooltip"]'), 200);
-    const element = container.querySelectorAll<HTMLElement>(
-      '[data-test="tooltip"]',
-    )[1]!;
+    const element = container.querySelectorAll<HTMLElement>('[data-test="tooltip"]')[1]!;
     const instance = new Tooltip(element, { trigger: "manual" });
     expect(instance.element, "element").to.equal(element);
     expect(instance.tooltip, "tooltip").to.not.be.undefined;
@@ -80,17 +76,15 @@ describe("Tooltip Class Tests", () => {
 
   it("Can initialize with title", async () => {
     const container = getMarkup("tooltip");
-    const tooltipTarget = document.createElement('button');
-    tooltipTarget.setAttribute('data-tip', 'tooltip');
-    tooltipTarget.setAttribute('title', 'Sample Title');
-    tooltipTarget.innerText = 'Test button';
-    tooltipTarget.classList.add('btn');
+    const tooltipTarget = document.createElement("button");
+    tooltipTarget.setAttribute("data-tip", "tooltip");
+    tooltipTarget.setAttribute("title", "Sample Title");
+    tooltipTarget.innerText = "Test button";
+    tooltipTarget.classList.add("btn");
     container.append(tooltipTarget);
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-tip="tooltip"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-tip="tooltip"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-tip="tooltip"]')!;
     const instance = Tooltip.init(element);
     expect(instance.element, "element").to.equal(tooltipTarget);
     expect(Tooltip.getInstance(element), "element").to.equal(instance);
@@ -98,12 +92,12 @@ describe("Tooltip Class Tests", () => {
     instance.toggle();
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("show");
-      expect(element.getAttribute('data-original-title')).to.equal("Sample Title");
+      expect(element.getAttribute("data-original-title")).to.equal("Sample Title");
     }, 251);
 
     instance.dispose();
     await vi.waitFor(() => {
-      expect(element.hasAttribute('data-original-title')).to.be.false;
+      expect(element.hasAttribute("data-original-title")).to.be.false;
     }, 251);
   });
 
@@ -113,9 +107,7 @@ describe("Tooltip Class Tests", () => {
     Object.assign(container.style, { padding: "10rem 30% 90vh 30%" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="tooltip"]'), 200);
-    const element = container.querySelectorAll<HTMLElement>(
-      '[data-test="tooltip"]',
-    )[3]!;
+    const element = container.querySelectorAll<HTMLElement>('[data-test="tooltip"]')[3]!;
     const win = element.ownerDocument.defaultView!;
     const instance = new Tooltip(element, { placement: "left" });
 
@@ -124,7 +116,7 @@ describe("Tooltip Class Tests", () => {
       expect(instance.tooltip?.className).to.contain("show");
     }, 101);
 
-    win.scrollTo({ top: 600, behavior: 'instant' });
+    win.scrollTo({ top: 600, behavior: "instant" });
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("bs-tooltip-start");
     }, 151);
@@ -134,7 +126,7 @@ describe("Tooltip Class Tests", () => {
       expect(instance.tooltip?.className).to.contain("bs-tooltip-bottom");
     }, 151);
 
-    win.scrollTo({ top: 0, behavior: 'instant' });
+    win.scrollTo({ top: 0, behavior: "instant" });
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("bs-tooltip-top");
     }, 151);
@@ -147,7 +139,7 @@ describe("Tooltip Class Tests", () => {
     // force a top = 0
     await page.viewport(1000, 200);
     Object.assign(container.style, { padding: "0rem 30% 0rem 30%" });
-    win.dispatchEvent(new Event('resize'));
+    win.dispatchEvent(new Event("resize"));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("bs-tooltip-start");
     }, 151);
@@ -155,7 +147,7 @@ describe("Tooltip Class Tests", () => {
     // force a top = bottom = 0
     await page.viewport(1000, 120);
     Object.assign(container.style, { padding: "0rem 30% 0rem 30%" });
-    win.dispatchEvent(new Event('resize'));
+    win.dispatchEvent(new Event("resize"));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("bs-tooltip-start");
     }, 151);
@@ -165,46 +157,44 @@ describe("Tooltip Class Tests", () => {
     const container = getMarkup("tooltip");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="tooltip"]'), 200);
-    const element = container.querySelectorAll<HTMLElement>(
-      '[data-test="tooltip"]',
-    )[1]!;
+    const element = container.querySelectorAll<HTMLElement>('[data-test="tooltip"]')[1]!;
     const instance = new Tooltip(element, { trigger: "hover focus click" });
 
     // HOVER
-    element.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    element.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("show");
     }, 151);
 
-    element.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
-    element.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
-    await new Promise(res => setTimeout(res, 151));
+    element.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
+    element.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+    await new Promise((res) => setTimeout(res, 151));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.not.contain("show");
     }, 151);
 
     // CLICK
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
     element.click();
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("show");
     }, 151);
 
     element.click();
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.not.contain("show");
     }, 151);
 
     // FOCUS
-    await new Promise(res => setTimeout(res, 151));
-    element.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await new Promise((res) => setTimeout(res, 151));
+    element.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("show");
     }, 151);
 
-    element.dispatchEvent(new MouseEvent('focusout', { bubbles: true }));
-    await new Promise(res => setTimeout(res, 151));
+    element.dispatchEvent(new MouseEvent("focusout", { bubbles: true }));
+    await new Promise((res) => setTimeout(res, 151));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.not.contain("show");
     }, 151);
@@ -214,32 +204,30 @@ describe("Tooltip Class Tests", () => {
     const container = getMarkup("tooltip");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="tooltip"]'), 200);
-    const element = container.querySelectorAll<HTMLElement>(
-      '[data-test="tooltip"]',
-    )[1]!;
+    const element = container.querySelectorAll<HTMLElement>('[data-test="tooltip"]')[1]!;
     const instance = new Tooltip(element, { animation: false });
 
     expect(instance.enabled).to.be.true;
     instance.toggleEnabled();
-    expect(instance.enabled).to.be.false
+    expect(instance.enabled).to.be.false;
 
-    element.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    element.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.not.contain("show");
     }, 151);
 
     instance.toggleEnabled();
-    element.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    element.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("show");
     }, 151);
 
     instance.disable();
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.not.contain("show");
     }, 151);
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
 
     instance.dispose(); // code coverage
   });
@@ -248,12 +236,8 @@ describe("Tooltip Class Tests", () => {
     const container = getMarkup("offcanvas");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="offcanvas"]'), 200);
-    const offcanvasTarget = container.querySelectorAll<HTMLElement>(
-      '[data-test="offcanvas"]',
-    )[0]!;
-    const element = offcanvasTarget.querySelectorAll<HTMLElement>(
-      '[data-bs-toggle="tooltip"]',
-    )[0]!;
+    const offcanvasTarget = container.querySelectorAll<HTMLElement>('[data-test="offcanvas"]')[0]!;
+    const element = offcanvasTarget.querySelectorAll<HTMLElement>('[data-bs-toggle="tooltip"]')[0]!;
     const offcanvasInstance = new Offcanvas(offcanvasTarget);
     const instance = new Tooltip(element);
 
@@ -261,7 +245,7 @@ describe("Tooltip Class Tests", () => {
     await vi.waitFor(() => {
       expect(offcanvasInstance.element.className).to.contain("show");
     }, 151);
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
 
     instance.toggle();
     await vi.waitFor(() => {
@@ -273,7 +257,7 @@ describe("Tooltip Class Tests", () => {
       expect(offcanvasInstance.element.className).to.not.contain("show");
     }, 151);
 
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.not.contain("show");
     }, 151);
@@ -283,20 +267,16 @@ describe("Tooltip Class Tests", () => {
     const container = getMarkup("modal");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="modal"]'), 200);
-    const modalTarget = container.querySelectorAll<HTMLElement>(
-      '[data-test="modal"]',
-    )[0]!;
-    const element = modalTarget.querySelectorAll<HTMLElement>(
-      '[data-bs-toggle="tooltip"]',
-    )[0]!;
+    const modalTarget = container.querySelectorAll<HTMLElement>('[data-test="modal"]')[0]!;
+    const element = modalTarget.querySelectorAll<HTMLElement>('[data-bs-toggle="tooltip"]')[0]!;
     const modalInstance = new Modal(modalTarget);
-    const instance = new Tooltip(element, { placement: 'top' });
+    const instance = new Tooltip(element, { placement: "top" });
 
     modalInstance.toggle();
     await vi.waitFor(() => {
       expect(modalInstance.element.className).to.contain("show");
     }, 151);
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
 
     instance.toggle();
     await vi.waitFor(() => {
@@ -308,10 +288,45 @@ describe("Tooltip Class Tests", () => {
       expect(modalInstance.element.className).to.not.contain("show");
     }, 151);
 
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.not.contain("show");
     }, 151);
+  });
+
+  it("Strips dangerous markup from title content by default", async () => {
+    const container = getMarkup("tooltip");
+    wrapper.append(container);
+    await vi.waitFor(() => container.querySelector(".btn-toolbar"), 200);
+
+    const doc = wrapper.ownerDocument!;
+    const target = doc.createElement("button");
+    target.className = "btn";
+    target.innerText = "Sanitize demo";
+    target.setAttribute("data-tip", "tooltip");
+    doc.querySelector(".btn-toolbar")?.append(target);
+
+    const instance = new Tooltip(target, {
+      title: `<b>bold</b><img src="x" onerror="alert(1)"><a href="javascript:alert(1)">link</a><iframe src="about:blank"></iframe><script>alert(1)<\/script><span onclick="alert(1)">span</span><a href="https://example.com">safe</a>`,
+    });
+
+    instance.show();
+    await vi.waitFor(() => {
+      expect(instance.tooltip?.className).to.contain("show");
+    }, 251);
+
+    const html = instance.tooltip?.innerHTML || "";
+    // safe markup survives
+    expect(html).to.contain("<b>bold</b>");
+    expect(html).to.contain('href="https://example.com"');
+    // dangerous elements/handlers/URLs are stripped
+    expect(html).to.not.contain("onerror");
+    expect(html).to.not.contain("onclick");
+    expect(html).to.not.contain("javascript:");
+    expect(html).to.not.contain("<iframe");
+    expect(html).to.not.contain("<script");
+
+    instance.dispose();
   });
 
   it("Can work with popover, template and sanitizeFn", async () => {
@@ -349,7 +364,7 @@ describe("Tooltip Class Tests", () => {
   it("Can work with popover and micro-template", async () => {
     const container = getMarkup("tooltip");
     wrapper.append(container);
-    await vi.waitFor(() => container.querySelector('.btn-toolbar'), 200);
+    await vi.waitFor(() => container.querySelector(".btn-toolbar"), 200);
 
     const doc = wrapper.ownerDocument!;
     const popoverTarget = doc.createElement("button");
@@ -359,14 +374,11 @@ describe("Tooltip Class Tests", () => {
     popoverTarget.setAttribute("data-bs-dismissible", "true");
     doc.querySelector(".btn-toolbar")?.append(popoverTarget);
     const title = doc.createElement("div");
-    title.innerHTML =
-      `<span class="my-header">My Header Micro-Template</span>`;
+    title.innerHTML = `<span class="my-header">My Header Micro-Template</span>`;
     const content = doc.createElement("div");
-    content.innerHTML =
-      `<p class="my-content"><b class="lead">My Content</b> Micro-Template</p>`;
+    content.innerHTML = `<p class="my-content"><b class="lead">My Content</b> Micro-Template</p>`;
     const btnClose = doc.createElement("div");
-    btnClose.innerHTML =
-      '<button class="btn-close" aria-label="Close"></button>';
+    btnClose.innerHTML = '<button class="btn-close" aria-label="Close"></button>';
 
     const instance = new Popover(popoverTarget, {
       title: title.firstChild as HTMLElement,
@@ -393,9 +405,9 @@ describe("Tooltip Class Tests", () => {
       expect(instance.tooltip?.className).to.contain("show");
     }, 151);
 
-    container.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }));
-    container.dispatchEvent(new TouchEvent('touchend', { bubbles: true }));
-    await new Promise(res => setTimeout(res, 101));
+    container.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    container.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    await new Promise((res) => setTimeout(res, 101));
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.not.contain("show");
     }, 151);
@@ -415,10 +427,8 @@ describe("Tooltip Class Tests", () => {
     doc.querySelector(".btn-toolbar")?.append(popoverTarget);
 
     const instance = new Popover(popoverTarget, {
-      content:
-        `<p class="m-0"><b class="lead">My Content</b> Micro-Template</p>`,
-      btnClose:
-        '<button class="btn-close text-primary" aria-label="Close"></button>',
+      content: `<p class="m-0"><b class="lead">My Content</b> Micro-Template</p>`,
+      btnClose: '<button class="btn-close text-primary" aria-label="Close"></button>',
     });
 
     instance.show();
@@ -440,12 +450,10 @@ describe("Tooltip Class Tests", () => {
     popoverTarget.setAttribute("data-bs-dismissible", "true");
     doc.querySelector(".btn-toolbar")?.append(popoverTarget);
     const btnClose = doc.createElement("div");
-    btnClose.innerHTML =
-      '<button class="btn-close" aria-label="Close"></button>';
+    btnClose.innerHTML = '<button class="btn-close" aria-label="Close"></button>';
 
     const instance = new Popover(popoverTarget, {
-      content:
-        `<p class="m-0"><b class="lead">My Content</b> Micro-Template</p>`,
+      content: `<p class="m-0"><b class="lead">My Content</b> Micro-Template</p>`,
       btnClose: btnClose.firstElementChild as HTMLElement,
     });
 
@@ -489,7 +497,7 @@ describe("Tooltip Class Tests", () => {
         e.preventDefault();
       }
     };
-    
+
     const instance = new Tooltip(element, { title: "Sample Title 1" });
     element.addEventListener("hide.bs.tooltip", eventListener as EventListener);
 
@@ -505,7 +513,7 @@ describe("Tooltip Class Tests", () => {
 
     element.removeEventListener("hide.bs.tooltip", eventListener as EventListener);
 
-    await new Promise(res => setTimeout(res, 251));
+    await new Promise((res) => setTimeout(res, 251));
     element.addEventListener("show.bs.tooltip", eventListener as EventListener);
     const newInstance = new Tooltip(element, { title: "Sample Title 2" });
 
@@ -518,8 +526,11 @@ describe("Tooltip Class Tests", () => {
     instance.dispose();
   });
 
-  const viewports = [[800,150], [150,800]];
-  const placements = ['top', 'right', 'bottom', 'left'];
+  const viewports = [
+    [800, 150],
+    [150, 800],
+  ];
+  const placements = ["top", "right", "bottom", "left"];
 
   viewports.forEach(([width, height]) => {
     placements.forEach((placement) => {
@@ -529,17 +540,19 @@ describe("Tooltip Class Tests", () => {
         wrapper.append(container);
         await vi.waitFor(() => container.querySelector('[data-test="tooltip"]'), 200);
         Object.assign(container.style, { padding: "5rem" });
-     
+
         const element = container.querySelectorAll<HTMLElement>('[data-test="tooltip"]')[1]!;
         // horizontal
-        const instance = new Tooltip(element, { placement: placement as 'top' | 'left' | 'right' | 'bottom' });
+        const instance = new Tooltip(element, {
+          placement: placement as "top" | "left" | "right" | "bottom",
+        });
         instance.show();
         await vi.waitFor(() => {
           expect(instance.tooltip?.className).to.contain("show");
         }, 151);
-      })
-    })
-  })
+      });
+    });
+  });
 
   it("Can dispose()", async () => {
     const container = getMarkup("tooltip");
@@ -554,7 +567,7 @@ describe("Tooltip Class Tests", () => {
       expect(instance.tooltip?.className).to.contain("show");
     }, 101);
 
-    await new Promise(res => setTimeout(res, 251));
+    await new Promise((res) => setTimeout(res, 251));
     instance.dispose();
     await vi.waitFor(() => {
       expect(instance.tooltip).to.be.undefined;

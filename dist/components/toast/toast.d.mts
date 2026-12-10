@@ -1,16 +1,7 @@
-/*!
-* Bootstrap Native Toast v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-//#region src/interface/baseComponent.d.ts
+import "@thednp/shorty";
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -28,20 +19,25 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/toast.d.ts
 interface ToastOptions extends BaseOptions {
   animation: boolean;
   autohide: boolean;
   delay: number;
 }
-//#endregion
-//#region src/components/toast.d.ts
+/**
+ * Static method which returns an existing `Toast` instance associated
+ * to a target `Element`.
+ */
+declare const getToastInstance: (element: Element) => Toast | null;
+/**
+ * A `Toast` initialization callback.
+ */
+declare const toastInitCallback: (element: Element) => Toast;
 /** Creates a new `Toast` instance. */
-declare class Toast extends BaseComponent {
+export default class Toast extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Toast;
-  static getInstance: (element: Element) => Toast | null;
+  static init: typeof toastInitCallback;
+  static getInstance: typeof getToastInstance;
   element: HTMLElement;
   options: ToastOptions;
   dismiss: HTMLElement | null;
@@ -81,6 +77,5 @@ declare class Toast extends BaseComponent {
   /** Removes the `Toast` component from the target element. */
   dispose(): void;
 }
-//#endregion
-export { Toast as default };
+export {};
 //# sourceMappingURL=toast.d.mts.map

@@ -1,16 +1,7 @@
-/*!
-* Bootstrap Native Collapse v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-//#region src/interface/baseComponent.d.ts
+import "@thednp/shorty";
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -28,18 +19,23 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/collapse.d.ts
 interface CollapseOptions extends BaseOptions {
   parent: string | HTMLElement | null;
 }
-//#endregion
-//#region src/components/collapse.d.ts
+/**
+ * Static method which returns an existing `Collapse` instance associated
+ * to a target `Element`.
+ */
+declare const getCollapseInstance: (element: Element) => Collapse | null;
+/**
+ * A `Collapse` initialization callback.
+ */
+declare const collapseInitCallback: (element: Element) => Collapse;
 /** Returns a new `Colapse` instance. */
-declare class Collapse extends BaseComponent {
+export default class Collapse extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Collapse;
-  static getInstance: (element: Element) => Collapse | null;
+  static init: typeof collapseInitCallback;
+  static getInstance: typeof getCollapseInstance;
   element: HTMLElement;
   options: CollapseOptions;
   parent: Element | null;
@@ -74,6 +70,5 @@ declare class Collapse extends BaseComponent {
   /** Remove the `Collapse` component from the target `Element`. */
   dispose(): void;
 }
-//#endregion
-export { Collapse as default };
+export {};
 //# sourceMappingURL=collapse.d.mts.map

@@ -15,7 +15,6 @@ import {
   hasClass,
   mouseclickEvent,
   MouseEvent,
-  querySelector,
   removeClass,
 } from "@thednp/shorty";
 
@@ -26,6 +25,7 @@ import activeClass from "~/strings/activeClass";
 import scrollspyString from "~/strings/scrollspyString";
 import scrollspyComponent from "~/strings/scrollspyComponent";
 import isDisabled from "~/util/isDisabled";
+import safeQuerySelector from "~/util/safeQuery";
 import BaseComponent from "./base-component";
 import { ScrollSpyEvent, ScrollSpyOptions } from "~/interface/scrollspy";
 
@@ -57,10 +57,10 @@ const scrollspyInitCallback = (element: Element) => new ScrollSpy(element);
 
 // SCROLLSPY CUSTOM EVENT
 // ======================
-const activateScrollSpy = createCustomEvent<
-  ScrollSpyEventProps,
-  ScrollSpyEvent
->(`activate.bs.${scrollspyString}`);
+/** Returns a fresh `activate.bs.scrollspy` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const activateScrollSpy = (props?: ScrollSpyEventProps) =>
+  createCustomEvent<ScrollSpyEventProps, ScrollSpyEvent>(`activate.bs.${scrollspyString}`, props);
 
 // SCROLLSPY PRIVATE METHODS
 // =========================
@@ -70,19 +70,18 @@ const activateScrollSpy = createCustomEvent<
  * @param self the `ScrollSpy` instance
  */
 const updateSpyTargets = (self: ScrollSpy) => {
-  const {
-    target,
-    _itemsLength,
-    _observables,
-  } = self;
+  const { target, _itemsLength, _observables } = self;
 
   const links = getElementsByTagName<HTMLAnchorElement>("A", target);
   const doc = getDocument(target);
 
   // only update items once or with each mutation
   // istanbul ignore else @preserve
-  if (!links.length || _itemsLength === _observables.size) return;
+  if (!links.length || (self._linksLength === links.length && _itemsLength === _observables.size)) {
+    return;
+  }
   // reset arrays & update
+  self._linksLength = links.length;
   _observables.clear();
 
   Array.from(links).forEach((link) => {
@@ -94,6 +93,14 @@ const updateSpyTargets = (self: ScrollSpy) => {
     }
   });
   self._itemsLength = self._observables.size;
+
+  // re-observe the rebuilt set (skipped on the first refresh, before the
+  // observer exists; the constructor observes right after creating it)
+  // istanbul ignore else @preserve
+  if (self._observer) {
+    self._observer.disconnect();
+    self._observables.forEach((_, targetItem) => self._observer.observe(targetItem));
+  }
 };
 
 /**
@@ -102,11 +109,9 @@ const updateSpyTargets = (self: ScrollSpy) => {
  * @param target a single item
  */
 const clear = (target: Element) => {
-  Array.from(getElementsByTagName<HTMLAnchorElement>("A", target)).forEach(
-    (item) => {
-      if (hasClass(item, activeClass)) removeClass(item, activeClass);
-    },
-  );
+  Array.from(getElementsByTagName<HTMLAnchorElement>("A", target)).forEach((item) => {
+    if (hasClass(item, activeClass)) removeClass(item, activeClass);
+  });
 };
 
 /**
@@ -128,14 +133,8 @@ const activate = (self: ScrollSpy, item: HTMLElement) => {
   let parentItem = item;
   while (parentItem !== target) {
     parentItem = parentItem.parentElement as HTMLElement;
-    if (
-      ["nav", "dropdown-menu", "list-group"].some((c) =>
-        hasClass(parentItem, c)
-      )
-    ) {
-      const parentLink = parentItem.previousElementSibling as
-        | HTMLElement
-        | null;
+    if (["nav", "dropdown-menu", "list-group"].some((c) => hasClass(parentItem, c))) {
+      const parentLink = parentItem.previousElementSibling as HTMLElement | null;
 
       // istanbul ignore else @preserve
       if (parentLink && !hasClass(parentLink, activeClass)) {
@@ -145,16 +144,17 @@ const activate = (self: ScrollSpy, item: HTMLElement) => {
   }
 
   // dispatch
-  activateScrollSpy.relatedTarget = item;
-  dispatchEvent(element, activateScrollSpy);
+  dispatchEvent(element, activateScrollSpy({ relatedTarget: item }));
 };
 
 const getOffset = (self: ScrollSpy, target: HTMLElement) => {
   const { scrollTarget, element, options } = self;
 
-  return (scrollTarget !== element
-    ? getBoundingClientRect(target).top + scrollTarget.scrollTop
-    : target.offsetTop) - (options.offset as number || 10);
+  return (
+    (scrollTarget !== element
+      ? getBoundingClientRect(target).top + scrollTarget.scrollTop
+      : target.offsetTop) - ((options.offset as number) || (scrollspyDefaults.offset as number))
+  );
 };
 
 // SCROLLSPY DEFINITION
@@ -171,35 +171,30 @@ export default class ScrollSpy extends BaseComponent {
   declare _itemsLength: number;
   declare _activeItem: HTMLElement | null;
   declare _observables: Map<HTMLElement, HTMLElement>;
+  declare _linksLength?: number;
+  declare _lastScrollTop?: number;
   declare _observer: PositionObserver; //| IntersectionObserver;
 
   /**
    * @param target the target element
    * @param config the instance options
    */
-  constructor(
-    target: Element | string,
-    config?: Partial<ScrollSpyOptions>,
-  ) {
+  constructor(target: Element | string, config?: Partial<ScrollSpyOptions>) {
     super(target, config);
 
     // initialization element & options
     const { element, options } = this;
 
     // get target
-    const spyTarget = querySelector(
-      options.target,
-      getDocument(element),
-    );
+    const spyTarget = safeQuerySelector(options.target, getDocument(element));
 
     // invalidate
     if (!spyTarget) return;
     this.target = spyTarget;
 
     // set initial state
-    this.scrollTarget = element.clientHeight < element.scrollHeight
-      ? element
-      : getDocumentElement(element);
+    this.scrollTarget =
+      element.clientHeight < element.scrollHeight ? element : getDocumentElement(element);
     this._observables = new Map();
 
     // run an initial burst, we need to know the targets
@@ -207,9 +202,7 @@ export default class ScrollSpy extends BaseComponent {
     // updateSpyTargets(this);
 
     // create observer
-    this._observer = new PositionObserver(() => {
-      requestAnimationFrame(() => this.refresh?.());
-    }, {
+    this._observer = new PositionObserver(() => this.refresh?.(), {
       root: this.scrollTarget,
     });
 
@@ -217,7 +210,6 @@ export default class ScrollSpy extends BaseComponent {
     this._toggleEventListeners(true);
   }
 
-  /* eslint-disable */
   /**
    * Returns component name string.
    */
@@ -230,7 +222,6 @@ export default class ScrollSpy extends BaseComponent {
   get defaults() {
     return scrollspyDefaults;
   }
-  /* eslint-enable */
 
   // SCROLLSPY PUBLIC METHODS
   // ========================
@@ -246,9 +237,14 @@ export default class ScrollSpy extends BaseComponent {
 
     // istanbul ignore if @preserve
     if (!_itemsLength) return;
-    const entries = _observables.entries().toArray();
+    const entries = Array.from(_observables.entries());
 
     const { scrollTop, scrollHeight, clientHeight } = scrollTarget;
+
+    // nothing to recompute when the scroll position is unchanged
+    // (updateSpyTargets above still picks up DOM changes)
+    if (scrollTop === this._lastScrollTop) return;
+    this._lastScrollTop = scrollTop;
 
     if (scrollTop >= scrollHeight - clientHeight) {
       const newActiveItem = entries[_itemsLength - 1]?.[1];
@@ -260,10 +256,7 @@ export default class ScrollSpy extends BaseComponent {
 
     /* istanbul ignore next @preserve */
     const firstOffset = entries[0]?.[0] ? getOffset(this, entries[0][0]) : null;
-    if (
-      firstOffset !== null && scrollTop < firstOffset &&
-      firstOffset > 0
-    ) {
+    if (firstOffset !== null && scrollTop < firstOffset && firstOffset > 0) {
       this._activeItem = null;
       clear(target);
       return;
@@ -315,11 +308,13 @@ export default class ScrollSpy extends BaseComponent {
    * @param self the ScrollSpy instance
    * @param add when `true`, listener is added
    */
-  _toggleEventListeners = (
-    add?: boolean,
-  ) => {
+  _toggleEventListeners = (add?: boolean) => {
     const { target, _observables, _observer, _scrollTo } = this;
     const action = add ? addListener : removeListener;
+
+    // istanbul ignore if @preserve
+    if (!target) return;
+
     action(target, mouseclickEvent, _scrollTo);
 
     if (add) {

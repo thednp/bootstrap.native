@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import getMarkup from "./fixtures/getMarkup.ts";
 import Collapse from "../src/components/collapse.ts";
 
@@ -27,26 +27,46 @@ describe("Collapse Class Tests", () => {
     }
   });
 
+  it("Init with an invalid parent selector does not throw", async () => {
+    const container = getMarkup("collapse");
+    wrapper.append(container);
+    await vi.waitFor(() => container.getElementsByClassName("collapse").length === 4, 200);
+
+    const element = container.getElementsByClassName("collapse")[0] as HTMLElement;
+    element.removeAttribute("data-bs-parent");
+    const instance = new Collapse(element, { parent: "#[" });
+    expect(instance.parent).to.be.null;
+  });
+
+  it("Can dispose with a parent accordion", async () => {
+    const container = getMarkup("collapse");
+    wrapper.append(container);
+    await vi.waitFor(() => container.getElementsByClassName("collapse").length === 4, 200);
+
+    const element = container.getElementsByClassName("collapse")[0] as HTMLElement;
+    const accordion = container.querySelector(".accordion") as HTMLElement;
+    const instance = new Collapse(element, { parent: accordion });
+    expect(instance.parent).to.equal(accordion);
+    expect(() => instance.dispose()).to.not.throw();
+  });
+
   it("Can initialize all instances in the page and toggle()", async () => {
     const container = getMarkup("collapse");
     wrapper.append(container);
-    await vi.waitFor(
-      () => container.getElementsByClassName("collapse").length === 4,
-      200,
-    );
+    await vi.waitFor(() => container.getElementsByClassName("collapse").length === 4, 200);
 
-    const elements = container.getElementsByClassName(
-      "collapse",
-    ) as HTMLCollectionOf<HTMLElement>;
+    const elements = container.getElementsByClassName("collapse") as HTMLCollectionOf<HTMLElement>;
     const accordion = container.querySelector(".accordion") as HTMLElement;
     const instances: Collapse[] = [];
-    
+
     [...elements].forEach((element, i) => {
-      if (i === 2) element.removeAttribute('data-bs-parent'); // code coverage
-      const instance = i === 1
-        ? new Collapse(element, { parent: accordion }) // code coverage
-        : i === 2 ? new Collapse(element, { parent: '.accordion' }) // code coverage
-        : new Collapse(element);
+      if (i === 2) element.removeAttribute("data-bs-parent"); // code coverage
+      const instance =
+        i === 1
+          ? new Collapse(element, { parent: accordion }) // code coverage
+          : i === 2
+            ? new Collapse(element, { parent: ".accordion" }) // code coverage
+            : new Collapse(element);
       instances.push(instance);
       expect(instance.element, "element").to.exist;
       expect(instance.element, "element").to.equal(element);
@@ -101,9 +121,7 @@ describe("Collapse Class Tests", () => {
     await vi.waitFor(() => container.querySelector(".collapse"), 200);
 
     const element = container.querySelector(".collapse") as HTMLElement;
-    const hrefTrigger = document.querySelector(
-      '[href="#collapseExample"]',
-    ) as HTMLAnchorElement;
+    const hrefTrigger = document.querySelector('[href="#collapseExample"]') as HTMLAnchorElement;
     const btnTrigger = document.querySelector(
       '[data-bs-target="#collapseExample"]',
     ) as HTMLButtonElement;
@@ -127,9 +145,7 @@ describe("Collapse Class Tests", () => {
 
     const element = container.querySelector(".collapse") as HTMLElement;
     const doc = element.ownerDocument;
-    const hrefTrigger = document.querySelector(
-      '[href="#collapseExample"]',
-    ) as HTMLAnchorElement;
+    const hrefTrigger = document.querySelector('[href="#collapseExample"]') as HTMLAnchorElement;
     const btnTrigger = document.querySelector(
       '[data-bs-target="#collapseExample"]',
     ) as HTMLButtonElement;
@@ -150,9 +166,7 @@ describe("Collapse Class Tests", () => {
       if (instance.triggers[1] === doc.activeElement) {
         console.log("hide fired for <div#" + element.id + "> and is allowed");
       } else {
-        console.log(
-          "hidden fired for <div#" + element.id + "> and is prevented",
-        );
+        console.log("hidden fired for <div#" + element.id + "> and is prevented");
         e.preventDefault();
       }
     });

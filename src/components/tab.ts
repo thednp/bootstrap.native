@@ -31,6 +31,7 @@ import dataBsToggle from "~/strings/dataBsToggle";
 import tabString from "~/strings/tabString";
 import tabComponent from "~/strings/tabComponent";
 import getTargetElement from "~/util/getTargetElement";
+import { MIN_DELAY_MS, TAB_HEIGHT_ANIMATION_MS } from "~/util/constants";
 import BaseComponent from "./base-component";
 import type { /* TabOptions, */ TabEvent } from "~/interface/tab";
 
@@ -42,30 +43,33 @@ const tabSelector = `[${dataBsToggle}="${tabString}"]`;
  * Static method which returns an existing `Tab` instance associated
  * to a target `Element`.
  */
-const getTabInstance = (element: Element) =>
-  getInstance<Tab>(element, tabComponent);
+const getTabInstance = (element: Element) => getInstance<Tab>(element, tabComponent);
 
 /** A `Tab` initialization callback. */
 const tabInitCallback = (element: Element) => new Tab(element);
 
 type TabEventProps = {
-  relatedTarget: Element & EventTarget | undefined;
+  relatedTarget: (Element & EventTarget) | undefined;
 };
 
 // TAB CUSTOM EVENTS
 // =================
-const showTabEvent = createCustomEvent<TabEventProps, TabEvent>(
-  `show.bs.${tabString}`,
-);
-const shownTabEvent = createCustomEvent<TabEventProps, TabEvent>(
-  `shown.bs.${tabString}`,
-);
-const hideTabEvent = createCustomEvent<TabEventProps, TabEvent>(
-  `hide.bs.${tabString}`,
-);
-const hiddenTabEvent = createCustomEvent<TabEventProps, TabEvent>(
-  `hidden.bs.${tabString}`,
-);
+/** Returns a fresh `show.bs.tab` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const showTabEvent = (props?: TabEventProps) =>
+  createCustomEvent<TabEventProps, TabEvent>(`show.bs.${tabString}`, props);
+
+/** Returns a fresh `shown.bs.tab` event. */
+const shownTabEvent = (props?: TabEventProps) =>
+  createCustomEvent<TabEventProps, TabEvent>(`shown.bs.${tabString}`, props);
+
+/** Returns a fresh `hide.bs.tab` event. */
+const hideTabEvent = (props?: TabEventProps) =>
+  createCustomEvent<TabEventProps, TabEvent>(`hide.bs.${tabString}`, props);
+
+/** Returns a fresh `hidden.bs.tab` event. */
+const hiddenTabEvent = (props?: TabEventProps) =>
+  createCustomEvent<TabEventProps, TabEvent>(`hidden.bs.${tabString}`, props);
 
 interface TabPrivate {
   tab: HTMLElement | null;
@@ -78,7 +82,7 @@ interface TabPrivate {
  * Stores the current active tab and its content
  * for a given `.nav` element.
  */
-const tabPrivate: Map<HTMLElement, TabPrivate> = new Map();
+const tabPrivate: WeakMap<HTMLElement, TabPrivate> = new WeakMap();
 
 // TAB PRIVATE METHODS
 // ===================
@@ -123,15 +127,13 @@ const triggerTabShow = (self: Tab) => {
         tabContent.style.height = `${nextHeight}px`;
         reflow(tabContent);
         emulateTransitionEnd(tabContent, () => triggerTabEnd(self));
-      }, 50);
+      }, TAB_HEIGHT_ANIMATION_MS);
     } else {
       triggerTabEnd(self);
     }
   } else if (nav) Timer.clear(nav);
 
-  shownTabEvent.relatedTarget = tab as HTMLElement | undefined;
-
-  dispatchEvent(element, shownTabEvent);
+  dispatchEvent(element, shownTabEvent({ relatedTarget: tab as HTMLElement | undefined }));
 };
 
 /**
@@ -157,12 +159,11 @@ const triggerTabHide = (self: Tab) => {
   }
 
   // update relatedTarget and dispatch event
-  showTabEvent.relatedTarget = tab as HTMLElement | undefined;
-  hiddenTabEvent.relatedTarget = element as HTMLElement;
-  dispatchEvent(element, showTabEvent);
+  const showEvent = showTabEvent({ relatedTarget: tab as HTMLElement | undefined });
+  dispatchEvent(element, showEvent);
 
   // istanbul ignore if @preserve
-  if (showTabEvent.defaultPrevented) return;
+  if (showEvent.defaultPrevented) return;
   // istanbul ignore else @preserve
   if (nextContent) addClass(nextContent, activeClass);
   // istanbul ignore else @preserve
@@ -187,7 +188,7 @@ const triggerTabHide = (self: Tab) => {
     });
   }
 
-  if (nextContent && nextContent && hasClass(nextContent, fadeClass)) {
+  if (nextContent && hasClass(nextContent, fadeClass)) {
     setTimeout(() => {
       addClass(nextContent, showClass);
       emulateTransitionEnd(nextContent, () => {
@@ -201,7 +202,7 @@ const triggerTabHide = (self: Tab) => {
   }
 
   // istanbul ignore else @preserve
-  if (tab) dispatchEvent(tab, hiddenTabEvent);
+  if (tab) dispatchEvent(tab, hiddenTabEvent({ relatedTarget: element as HTMLElement }));
 };
 
 /**
@@ -210,26 +211,19 @@ const triggerTabHide = (self: Tab) => {
  * @param self the `Tab` instance
  * @returns the query result
  */
-const getActiveTab = (
-  self: Tab,
-): { tab: HTMLElement | null; content: HTMLElement | null } => {
+const getActiveTab = (self: Tab): { tab: HTMLElement | null; content: HTMLElement | null } => {
   const { nav } = self;
   // istanbul ignore next @preserve
   if (!isHTMLElement(nav)) {
     return { tab: null, content: null };
   }
 
-  const activeTabs = getElementsByClassName<HTMLElement>(
-    activeClass,
-    nav,
-  );
+  const activeTabs = getElementsByClassName<HTMLElement>(activeClass, nav);
   let tab: HTMLElement | null = null;
   // istanbul ignore else @preserve
   if (
     activeTabs.length === 1 &&
-    !dropdownClasses.some((c) =>
-      hasClass(activeTabs[0].parentElement as HTMLElement, c)
-    )
+    !dropdownClasses.some((c) => hasClass(activeTabs[0].parentElement as HTMLElement, c))
   ) {
     [tab] = activeTabs;
   } else if (activeTabs.length > 1) {
@@ -245,13 +239,14 @@ const getActiveTab = (
  * @param element the `Tab` element
  * @returns the parent dropdown
  */
+/** Selector matching any dropdown parent (`.dropdown`, `.dropup`, …). */
+const dropdownParentSelector = `.${dropdownClasses.join(",.")}`;
+
 const getParentDropdown = (element?: HTMLElement) => {
   // istanbul ignore next @preserve
   if (!isHTMLElement(element)) return null;
-  const dropdown = closest(element, `.${dropdownClasses.join(",.")}`);
-  return dropdown
-    ? querySelector<HTMLElement>(`.${dropdownClasses[0]}-toggle`, dropdown)
-    : null;
+  const dropdown = closest(element, dropdownParentSelector);
+  return dropdown ? querySelector<HTMLElement>(`.${dropdownClasses[0]}-toggle`, dropdown) : null;
 };
 
 // TAB EVENT HANDLER
@@ -262,7 +257,9 @@ const getParentDropdown = (element?: HTMLElement) => {
  * @param e the `Event` object
  */
 const tabClickHandler = (e: MouseEvent<Element>) => {
-  const element = closest(e.target, tabSelector);
+  // fall back to the element the listener is attached to, so tabs
+  // constructed manually without `data-bs-toggle="tab"` still respond
+  const element = closest(e.target, tabSelector) || (e.currentTarget as Element | null);
   const self = element && getTabInstance(element);
 
   // istanbul ignore if @preserve
@@ -298,10 +295,7 @@ export default class Tab extends BaseComponent {
     if (!content) return;
 
     const nav = closest<HTMLElement>(element, ".nav");
-    const container = closest<HTMLElement>(
-      content as HTMLElement,
-      ".tab-content",
-    );
+    const container = closest<HTMLElement>(content as HTMLElement, ".tab-content");
 
     this.nav = nav;
     this.content = content;
@@ -352,16 +346,14 @@ export default class Tab extends BaseComponent {
       tabPrivate.set(nav, { tab, content, currentHeight: 0, nextHeight: 0 });
     }
 
-    // update relatedTarget and dispatch
-    hideTabEvent.relatedTarget = element as HTMLElement;
-
     // istanbul ignore if @preserve
     if (!isHTMLElement(tab)) return;
 
-    dispatchEvent(tab, hideTabEvent);
+    const hideEvent = hideTabEvent({ relatedTarget: element as HTMLElement });
+    dispatchEvent(tab, hideEvent);
 
     // istanbul ignore else @preserve
-    if (hideTabEvent.defaultPrevented) return;
+    if (hideEvent.defaultPrevented) return;
 
     addClass(element, activeClass);
     setAttribute(element, ariaSelected, "true");
@@ -386,10 +378,9 @@ export default class Tab extends BaseComponent {
 
       if (
         content &&
-        (hasClass(content, fadeClass) ||
-          (nextContent && hasClass(nextContent, fadeClass)))
+        (hasClass(content, fadeClass) || (nextContent && hasClass(nextContent, fadeClass)))
       ) {
-        Timer.set(nav, toggleTab, 1);
+        Timer.set(nav, toggleTab, MIN_DELAY_MS);
       } else toggleTab();
     }
 
@@ -416,6 +407,12 @@ export default class Tab extends BaseComponent {
 
   /** Removes the `Tab` component from the target element. */
   dispose() {
+    const { element, nav } = this;
+
+    tabPrivate.delete(element);
+    // istanbul ignore else @preserve
+    if (nav) tabPrivate.delete(nav as HTMLElement);
+
     this._toggleEventListeners();
     super.dispose();
   }

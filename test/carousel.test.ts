@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import Carousel from "../src/components/carousel.ts";
 import getMarkup from "./fixtures/getMarkup.ts";
 import { changeDirection, removeDirection } from "./fixtures/changeDirection.js";
@@ -11,8 +11,28 @@ describe("Carousel Class Tests", () => {
   const wrapper = document.createElement("div");
   document.body.append(wrapper);
 
-  beforeEach( () => {
+  beforeEach(() => {
     wrapper.innerHTML = "";
+  });
+
+  it("Init on a fresh element registers without a previous instance", () => {
+    const element = document.createElement("div");
+    element.className = "carousel slide";
+    element.innerHTML = `
+      <div class="carousel-inner">
+        <div class="carousel-item active"></div>
+        <div class="carousel-item"></div>
+      </div>`;
+    wrapper.append(element);
+
+    const instance = new Carousel(element);
+    expect(instance.element).to.equal(element);
+    expect(instance.isTouch).to.be.false;
+
+    // re-construction replaces the registered instance
+    const replacement = new Carousel(element);
+    expect(replacement.element).to.equal(element);
+    replacement.dispose();
   });
 
   it("Init without any parameters - throws error", () => {
@@ -36,9 +56,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const win = element.ownerDocument.defaultView!;
     // init only with 2 slides
     [...element.getElementsByClassName("carousel-item")].slice(-1)[0].remove();
@@ -51,25 +69,28 @@ describe("Carousel Class Tests", () => {
       }
     });
     const instance = Carousel.init(element);
-    await vi.waitFor(() => {
-      expect(instance.element).to.be.instanceOf(win.HTMLElement);
-      expect(instance.name).to.equal("Carousel");
-      expect(instance.slides.length).to.equal(2);
-      expect(instance.options).to.not.be.empty;
-      expect(instance.options).to.deep.equal({
-        touch: true,
-        interval: 5000,
-        pause: "hover",
-        keyboard: false,
-      });
-      expect(instance.defaults).to.deep.equal({
-        touch: true,
-        interval: 5000,
-        pause: "hover",
-        keyboard: false,
-      });
-      expect(instance.version.length).to.be.above(0);
-    }, { timeout: 350 });
+    await vi.waitFor(
+      () => {
+        expect(instance.element).to.be.instanceOf(win.HTMLElement);
+        expect(instance.name).to.equal("Carousel");
+        expect(instance.slides.length).to.equal(2);
+        expect(instance.options).to.not.be.empty;
+        expect(instance.options).to.deep.equal({
+          touch: true,
+          interval: 5000,
+          pause: "hover",
+          keyboard: false,
+        });
+        expect(instance.defaults).to.deep.equal({
+          touch: true,
+          interval: 5000,
+          pause: "hover",
+          keyboard: false,
+        });
+        expect(instance.version.length).to.be.above(0);
+      },
+      { timeout: 350 },
+    );
   });
 
   it("Can invalidate with only 1 item or less", async () => {
@@ -78,18 +99,12 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const win = element.ownerDocument.defaultView!;
 
     // init only with 1 slides
-    [...element.getElementsByClassName("carousel-item")].slice(-2).map((s) =>
-      s.remove()
-    );
-    [...element.querySelectorAll("[data-bs-slide-to]")].slice(-2).map((u) =>
-      u.remove()
-    );
+    [...element.getElementsByClassName("carousel-item")].slice(-2).map((s) => s.remove());
+    [...element.querySelectorAll("[data-bs-slide-to]")].slice(-2).map((u) => u.remove());
 
     const instance = Carousel.init(element);
     await vi.waitFor(() => {
@@ -107,15 +122,15 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const win = element.ownerDocument.defaultView!;
     container.getElementsByClassName("carousel-indicators")[0]?.remove();
-    
-    [...container.querySelectorAll(".carousel-control-next,.carousel-control-prev,[data-bs-slide-to],[data-bs-slide]")].map((u) =>
-      u.remove()
-    );
+
+    [
+      ...container.querySelectorAll(
+        ".carousel-control-next,.carousel-control-prev,[data-bs-slide-to],[data-bs-slide]",
+      ),
+    ].map((u) => u.remove());
     await new Promise((res) => setTimeout(res, 150));
 
     const instance = Carousel.init(element);
@@ -133,9 +148,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     element.setAttribute("data-bs-interval", "200");
 
     const instance = Carousel.init(element);
@@ -158,9 +171,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const instance = new Carousel(element, {
       touch: false,
       keyboard: false,
@@ -190,9 +201,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     element.classList.remove("slide");
 
     const instance = new Carousel(element, {
@@ -229,9 +238,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const instance = new Carousel(element, {
       touch: false,
       keyboard: false,
@@ -281,9 +288,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const instance = new Carousel(element, {
       touch: false,
       keyboard: false,
@@ -319,18 +324,14 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const instance = new Carousel(element, {
       touch: false,
       keyboard: false,
       pause: false,
       interval: false,
     });
-    const pages = element.querySelectorAll<HTMLButtonElement>(
-      "[data-bs-slide-to]",
-    );
+    const pages = element.querySelectorAll<HTMLButtonElement>("[data-bs-slide-to]");
 
     pages[0].click();
     pages[0].click(); // test SPAM protection
@@ -357,12 +358,8 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
-    const arrows = element.querySelectorAll<HTMLButtonElement>(
-      "[data-bs-slide]",
-    );
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
+    const arrows = element.querySelectorAll<HTMLButtonElement>("[data-bs-slide]");
     const instance = new Carousel(element, {
       touch: false,
       keyboard: false,
@@ -389,15 +386,9 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
-    const pages = element.querySelectorAll<HTMLButtonElement>(
-      "[data-bs-slide-to]",
-    );
-    const arrows = element.querySelectorAll<HTMLButtonElement>(
-      "[data-bs-slide]",
-    );
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
+    const pages = element.querySelectorAll<HTMLButtonElement>("[data-bs-slide-to]");
+    const arrows = element.querySelectorAll<HTMLButtonElement>("[data-bs-slide]");
     const doc = element.ownerDocument;
 
     const instance = new Carousel(element, {
@@ -407,12 +398,20 @@ describe("Carousel Class Tests", () => {
       interval: false,
     });
 
-    swipe(element, [[230, 50], [150, 50], [100, 50]]);
+    swipe(element, [
+      [230, 50],
+      [150, 50],
+      [100, 50],
+    ]);
     swipe(element, [[230, 50]]); // test SPAM protection
     await vi.waitFor(() => {
       expect(instance.slides[1].className).to.include("active");
     }, 351);
-    swipe(element, [[100, 50], [200, 50], [300, 50]]);
+    swipe(element, [
+      [100, 50],
+      [200, 50],
+      [300, 50],
+    ]);
     swipe(element, [[430, 50]]); // test SPAM protection
     await vi.waitFor(() => {
       arrows[1].dispatchEvent(new Event("pointerdown", { bubbles: true })); // test SPAM protection
@@ -422,7 +421,11 @@ describe("Carousel Class Tests", () => {
 
     // transition can be prevented when text is **selected**
     selectText(instance.slides[0]);
-    swipe(element, [[100, 50], [200, 50], [300, 50]]);
+    swipe(element, [
+      [100, 50],
+      [200, 50],
+      [300, 50],
+    ]);
     await vi.waitFor(() => {
       expect(instance.slides[0].className).to.include("active");
       expect(instance.slides[2].className).to.not.include("active");
@@ -430,7 +433,11 @@ describe("Carousel Class Tests", () => {
     }, 351);
 
     // transition can be prevented when **event.target** is out of context
-    swipe(element, [[100, 50], [550, 50], [650, 850]]);
+    swipe(element, [
+      [100, 50],
+      [550, 50],
+      [650, 850],
+    ]);
     await vi.waitFor(() => {
       expect(instance.slides[0].className).to.include("active");
     }, 351);
@@ -442,9 +449,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const doc = element.ownerDocument;
     const instance = new Carousel(element, {
       touch: false,
@@ -453,29 +458,19 @@ describe("Carousel Class Tests", () => {
       interval: false,
     });
 
-    doc.dispatchEvent(
-      new KeyboardEvent("keydown", { code: "ArrowRight", bubbles: true }),
-    );
-    doc.dispatchEvent(
-      new KeyboardEvent("keydown", { code: "ArrowRight", bubbles: true }),
-    ); // SPAM
+    doc.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowRight", bubbles: true }));
+    doc.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowRight", bubbles: true })); // SPAM
     await vi.waitFor(() => {
       expect(instance.slides[1].className).to.include("active");
     }, 351);
 
-    doc.dispatchEvent(
-      new KeyboardEvent("keydown", { code: "ArrowRight", bubbles: true }),
-    );
+    doc.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowRight", bubbles: true }));
     await vi.waitFor(() => {
       expect(instance.slides[2].className).to.include("active");
     }, 351);
 
-    doc.dispatchEvent(
-      new KeyboardEvent("keydown", { code: "ArrowLeft", bubbles: true }),
-    );
-    doc.dispatchEvent(
-      new KeyboardEvent("keydown", { code: "ArrowLeft", bubbles: true }),
-    ); // SPAM
+    doc.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowLeft", bubbles: true }));
+    doc.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowLeft", bubbles: true })); // SPAM
     await vi.waitFor(() => {
       expect(instance.slides[1].className).to.include("active");
     }, 351);
@@ -487,9 +482,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const instance = new Carousel(element, {
       pause: "hover",
       interval: 200,
@@ -525,9 +518,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const win = element.ownerDocument.defaultView!;
     const body = element.ownerDocument.body;
     Object.assign(body.style, { paddingBottom: "110vh" });
@@ -558,9 +549,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const buttonArrows = [
       ...container.querySelectorAll<HTMLButtonElement>("[data-bs-slide]"), // arrows
     ];
@@ -607,9 +596,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const doc = element.ownerDocument;
     const buttonArrows = [
       ...container.querySelectorAll<HTMLButtonElement>("[data-bs-slide]"), // arrows
@@ -627,36 +614,42 @@ describe("Carousel Class Tests", () => {
       expect(instance.slides[0].className).to.include("active");
     }, 351);
 
-    doc.dispatchEvent(
-      new KeyboardEvent("keydown", { bubbles: true, code: "ArrowRight" }),
-    );
+    doc.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, code: "ArrowRight" }));
     await vi.waitFor(() => {
       expect(instance.slides[2].className).to.include("active");
     }, 351);
 
-    doc.dispatchEvent(
-      new KeyboardEvent("keydown", { bubbles: true, code: "ArrowRight" }),
-    );
+    doc.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, code: "ArrowRight" }));
     await vi.waitFor(() => {
       expect(instance.slides[1].className).to.include("active");
     }, 351);
 
-    doc.dispatchEvent(
-      new KeyboardEvent("keydown", { bubbles: true, code: "ArrowLeft" }),
-    );
+    doc.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, code: "ArrowLeft" }));
     await vi.waitFor(() => {
       expect(instance.slides[2].className).to.include("active");
     }, 351);
 
-    swipe(element, [[100, 50], [200, 50], [300, 50]]);
+    swipe(element, [
+      [100, 50],
+      [200, 50],
+      [300, 50],
+    ]);
     await vi.waitFor(() => {
       expect(instance.slides[0].className).to.include("active");
     }, 351);
-    swipe(element, [[100, 50], [200, 50], [300, 50]]);
+    swipe(element, [
+      [100, 50],
+      [200, 50],
+      [300, 50],
+    ]);
     await vi.waitFor(() => {
       expect(instance.slides[1].className).to.include("active");
     }, 351);
-    swipe(element, [[300, 150], [150, 150], [150, 150]]);
+    swipe(element, [
+      [300, 150],
+      [150, 150],
+      [150, 150],
+    ]);
     await vi.waitFor(() => {
       console.log(instance.index);
       expect(instance.slides[0].className).to.include("active");
@@ -671,9 +664,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     // const doc = element.ownerDocument;
     // const buttonArrows = [
     //   ...container.querySelectorAll<HTMLButtonElement>("[data-bs-slide]"), // arrows
@@ -691,9 +682,7 @@ describe("Carousel Class Tests", () => {
       console.log("touchstart " + e.target + " is prevented");
     });
 
-    element.dispatchEvent(
-      new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }),
-    );
+    element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
     await vi.waitFor(() => {
       expect(element.className).to.not.include("paused");
     }, 351);
@@ -710,9 +699,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
 
     element.addEventListener("slide.bs.carousel", function handle(e) {
       // @ts-ignore - test
@@ -747,9 +734,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const instance = new Carousel(element, { interval: true });
     instance.next();
 
@@ -767,9 +752,7 @@ describe("Carousel Class Tests", () => {
     await vi.waitFor(() => container.querySelector('[data-test="carousel"]'), {
       timeout: 200,
     });
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="carousel"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="carousel"]')!;
     const instance = new Carousel(element, { interval: false });
     instance.next();
     const newInstance = new Carousel(element);

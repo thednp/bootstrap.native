@@ -1,5 +1,5 @@
-import { /*afterEach, */ beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from 'vitest/browser';
+import { /*afterEach, */ beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import getMarkup from "./fixtures/getMarkup.ts";
 import Popover from "../src/components/popover.ts";
 
@@ -9,10 +9,10 @@ describe("Popover Class Tests", () => {
   const wrapper = document.createElement("div");
   document.body.append(wrapper);
 
-  beforeEach( () => {
+  beforeEach(() => {
     wrapper.innerHTML = "";
-    const popContainer = document.body.querySelector('.popup-container');
-    if (popContainer) popContainer.innerHTML = '';
+    const popContainer = document.body.querySelector(".popup-container");
+    if (popContainer) popContainer.innerHTML = "";
   });
 
   // afterEach(async () => {
@@ -40,16 +40,13 @@ describe("Popover Class Tests", () => {
     Object.assign(container.style, { padding: "", margin: "" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const win = element.ownerDocument.defaultView!;
     const instance = new Popover(element, {
       dismissible: false,
       placement: "left",
       title: "Popover Bottom Left",
-      content:
-        `This Popover can handle vertical position when only exceed bottom.
+      content: `This Popover can handle vertical position when only exceed bottom.
           Here we add more content for testing. Sample lorem ipsum standard.
           Efficiently unleash cross-media information without cross-media value.
         `,
@@ -61,26 +58,23 @@ describe("Popover Class Tests", () => {
     }, 51);
 
     await vi.waitFor(() => {
-      win.scrollTo({ top: 800, behavior: 'instant' }); // coverage
+      win.scrollTo({ top: 800, behavior: "instant" }); // coverage
     }, 50);
   });
 
   it("Can handle horizontal position when both exceed top and bottom 1", async () => {
     await page.viewport(600, 300);
     const container = getMarkup("popover");
-    Object.assign(container.style, { padding: '10rem 25rem' });
+    Object.assign(container.style, { padding: "10rem 25rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const win = element.ownerDocument.defaultView!;
     const instance = new Popover(element, {
       dismissible: false,
       placement: "left",
       title: "Popover Left",
-      content:
-        `This Popover can handle horizontal position when both exceed top and bottom.
+      content: `This Popover can handle horizontal position when both exceed top and bottom.
           Here we add more content for testing.
           Efficiently unleash cross-media information without cross-media value.
           Quickly maximize timely deliverables for real-time schemas.`,
@@ -91,9 +85,9 @@ describe("Popover Class Tests", () => {
       expect(instance.tooltip?.className).to.contain("show");
     }, 51);
 
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
     win.scrollTo({ left: 600, top: 0, behavior: "smooth" });
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
     await vi.waitFor(() => {
       expect(instance.tooltip.className).to.contain("bs-popover-end");
     }, 351);
@@ -110,16 +104,13 @@ describe("Popover Class Tests", () => {
     Object.assign(container.style, { padding: "7rem 27rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const win = element.ownerDocument.defaultView!;
     const instance = new Popover(element, {
       dismissible: false,
       placement: "right",
       title: "Popover Right",
-      content:
-        `This Popover can handle horizontal position when both exceed top and bottom.
+      content: `This Popover can handle horizontal position when both exceed top and bottom.
         Here we add more content for testing.
         Efficiently unleash cross-media information without cross-media value.
         Quickly maximize timely deliverables for real-time schemas.`,
@@ -144,9 +135,7 @@ describe("Popover Class Tests", () => {
     Object.assign(container.style, { padding: "7rem 27rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const instance = Popover.init(element);
 
     expect(instance.element, "element").to.equal(element);
@@ -168,16 +157,13 @@ describe("Popover Class Tests", () => {
     Object.assign(container.style, { padding: "15rem 25rem 15rem 1rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const win = element.ownerDocument.defaultView!;
     const instance = new Popover(element, {
       dismissible: false,
       placement: "top",
       title: "Popover Right",
-      content:
-        `This Popover can handle vertical position when both exceed top and bottom.
+      content: `This Popover can handle vertical position when both exceed top and bottom.
         Here we add more content for testing.
         Efficiently unleash cross-media information without cross-media value.
         Quickly maximize timely deliverables for real-time schemas.`,
@@ -199,12 +185,10 @@ describe("Popover Class Tests", () => {
   it("Can handle vertical left", async () => {
     await page.viewport(400, 400);
     const container = getMarkup("popover");
-    Object.assign(container.style, { padding: '15rem 35rem 15rem 25rem' });
+    Object.assign(container.style, { padding: "15rem 35rem 15rem 25rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const win = element.ownerDocument.defaultView!;
     win.scrollTo({ left: 600, top: 0, behavior: "instant" });
 
@@ -212,8 +196,7 @@ describe("Popover Class Tests", () => {
       dismissible: false,
       placement: "top",
       title: "Popover Top",
-      content:
-        `This Popover can handle vertical position when both exceed top and bottom.
+      content: `This Popover can handle vertical position when both exceed top and bottom.
         Here we add more content for testing.
         Efficiently unleash cross-media information without cross-media value.
         Quickly maximize timely deliverables for real-time schemas.`,
@@ -234,14 +217,12 @@ describe("Popover Class Tests", () => {
   it("Can switch top to bottom", async () => {
     await page.viewport(400, 500);
     const container = getMarkup("popover");
-    Object.assign(container.style, { height: '100vh', padding: "22rem 8rem" });
+    Object.assign(container.style, { height: "100vh", padding: "22rem 8rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const win = element.ownerDocument.defaultView!;
-    await new Promise(res => setTimeout(res, 151));
+    await new Promise((res) => setTimeout(res, 151));
 
     const instance = new Popover(element, {
       dismissible: false,
@@ -260,7 +241,7 @@ describe("Popover Class Tests", () => {
     }, 51);
 
     win.scrollTo({ top: 400, behavior: "smooth" });
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
 
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("bs-popover-bottom");
@@ -272,12 +253,10 @@ describe("Popover Class Tests", () => {
   it("Can switch bottom to top", async () => {
     await page.viewport(350, 550);
     const container = getMarkup("popover");
-    Object.assign(container.style, { margin: "40vh 3rem", padding: '3rem' });
+    Object.assign(container.style, { margin: "40vh 3rem", padding: "3rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const win = element.ownerDocument.defaultView!;
     if (!element) return;
     win.scrollTo({ left: 0, top: 800, behavior: "instant" });
@@ -299,7 +278,7 @@ describe("Popover Class Tests", () => {
     }, 151);
 
     win.scrollTo({ left: 0, top: 0, behavior: "smooth" });
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
 
     await vi.waitFor(() => {
       expect(instance.tooltip?.className).to.contain("bs-popover-top");
@@ -312,9 +291,7 @@ describe("Popover Class Tests", () => {
     Object.assign(container.style, { margin: "30vh 10rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const instance = new Popover(element);
 
     instance.dispose();
@@ -331,17 +308,15 @@ describe("Popover Class Tests", () => {
     Object.assign(container.style, { margin: "30vh 10rem" });
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-test="popover"]'), 200);
-    const element = container.querySelector<HTMLElement>(
-      '[data-test="popover"]',
-    )!;
+    const element = container.querySelector<HTMLElement>('[data-test="popover"]')!;
     const instance = new Popover(element);
 
     instance.show();
     await vi.waitFor(() => {
-      expect(instance.tooltip?.className).to.contain('show');
+      expect(instance.tooltip?.className).to.contain("show");
     }, 51);
 
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
     instance.dispose();
     await vi.waitFor(() => {
       expect(instance.element).to.be.undefined;

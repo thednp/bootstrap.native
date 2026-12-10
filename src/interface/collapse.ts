@@ -7,9 +7,6 @@ export interface CollapseOptions extends BaseOptions {
 
 export interface CollapseEvent extends OriginalEvent {
   readonly type:
-    | string
-    | "show.bs.collapse"
-    | "shown.bs.collapse"
-    | "hide.bs.collapse"
-    | "hidden.bs.collapse";
+    // | string
+    "show.bs.collapse" | "shown.bs.collapse" | "hide.bs.collapse" | "hidden.bs.collapse";
 }

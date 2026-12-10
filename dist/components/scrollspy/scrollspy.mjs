@@ -1,28 +1,18 @@
-/*!
-* Bootstrap Native Scrollspy v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import { Data, ObjectKeys, addClass, closest, createCustomEvent, dispatchEvent, getAttribute, getBoundingClientRect, getDocument, getDocumentElement, getElementById, getElementsByTagName, getInstance, hasClass, isElement, isString, mouseclickEvent, normalizeOptions, querySelector, removeClass } from "@thednp/shorty";
 import PositionObserver from "@thednp/position-observer";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#region src/strings/activeClass.ts
+// src/strings/activeClass.ts
 /**
 * Global namespace for most components active class.
 */
 const activeClass = "active";
-//#endregion
-//#region src/strings/scrollspyString.ts
+// src/strings/scrollspyString.ts
 /** @type {string} */
 const scrollspyString = "scrollspy";
-//#endregion
-//#region src/strings/scrollspyComponent.ts
+// src/strings/scrollspyComponent.ts
 /** @type {string} */
 const scrollspyComponent = "ScrollSpy";
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -31,11 +21,26 @@ const scrollspyComponent = "ScrollSpy";
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/util/safeQuery.ts
+/**
+* `querySelector` that returns `null` for invalid selector strings
+* instead of throwing a `SyntaxError` `DOMException` (e.g. an invalid
+* `data-bs-target` / `options.target` / `options.parent` value).
+*
+* @param selector the selector to resolve
+* @param parent optional parent node to search within
+* @returns the matched element or `null`
+*/
+const safeQuerySelector = (selector, parent) => {
+	try {
+		return querySelector(selector, parent);
+	} catch {
+		return null;
+	}
+};
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -78,8 +83,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/scrollspy.ts
+// src/components/scrollspy.ts
 const scrollspySelector = "[data-bs-spy=\"scroll\"]";
 const scrollSpyAnchorSelector = "[href]";
 const scrollspyDefaults = {
@@ -95,7 +99,9 @@ const getScrollSpyInstance = (element) => getInstance(element, scrollspyComponen
 * A `ScrollSpy` initialization callback.
 */
 const scrollspyInitCallback = (element) => new ScrollSpy(element);
-const activateScrollSpy = createCustomEvent(`activate.bs.${scrollspyString}`);
+/** Returns a fresh `activate.bs.scrollspy` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const activateScrollSpy = (props) => createCustomEvent(`activate.bs.${scrollspyString}`, props);
 /**
 * Update the state of all items.
 *
@@ -105,7 +111,8 @@ const updateSpyTargets = (self) => {
 	const { target, _itemsLength, _observables } = self;
 	const links = getElementsByTagName("A", target);
 	const doc = getDocument(target);
-	if (!links.length || _itemsLength === _observables.size) return;
+	if (!links.length || self._linksLength === links.length && _itemsLength === _observables.size) return;
+	self._linksLength = links.length;
 	_observables.clear();
 	Array.from(links).forEach((link) => {
 		const hash = getAttribute(link, "href")?.slice(1);
@@ -113,6 +120,10 @@ const updateSpyTargets = (self) => {
 		if (targetItem && !isDisabled(link)) self._observables.set(targetItem, link);
 	});
 	self._itemsLength = self._observables.size;
+	if (self._observer) {
+		self._observer.disconnect();
+		self._observables.forEach((_, targetItem) => self._observer.observe(targetItem));
+	}
 };
 /**
 * Clear all items of the target.
@@ -147,12 +158,11 @@ const activate = (self, item) => {
 			if (parentLink && !hasClass(parentLink, "active")) addClass(parentLink, activeClass);
 		}
 	}
-	activateScrollSpy.relatedTarget = item;
-	dispatchEvent(element, activateScrollSpy);
+	dispatchEvent(element, activateScrollSpy({ relatedTarget: item }));
 };
 const getOffset = (self, target) => {
 	const { scrollTarget, element, options } = self;
-	return (scrollTarget !== element ? getBoundingClientRect(target).top + scrollTarget.scrollTop : target.offsetTop) - (options.offset || 10);
+	return (scrollTarget !== element ? getBoundingClientRect(target).top + scrollTarget.scrollTop : target.offsetTop) - (options.offset || scrollspyDefaults.offset);
 };
 /** Returns a new `ScrollSpy` instance. */
 var ScrollSpy = class extends BaseComponent {
@@ -166,15 +176,13 @@ var ScrollSpy = class extends BaseComponent {
 	constructor(target, config) {
 		super(target, config);
 		const { element, options } = this;
-		const spyTarget = querySelector(options.target, getDocument(element));
+		const spyTarget = safeQuerySelector(options.target, getDocument(element));
 		if (!spyTarget) return;
 		this.target = spyTarget;
 		this.scrollTarget = element.clientHeight < element.scrollHeight ? element : getDocumentElement(element);
 		this._observables = /* @__PURE__ */ new Map();
 		this.refresh();
-		this._observer = new PositionObserver(() => {
-			requestAnimationFrame(() => this.refresh?.());
-		}, { root: this.scrollTarget });
+		this._observer = new PositionObserver(() => this.refresh?.(), { root: this.scrollTarget });
 		this._toggleEventListeners(true);
 	}
 	/**
@@ -196,8 +204,10 @@ var ScrollSpy = class extends BaseComponent {
 		updateSpyTargets(this);
 		const { _itemsLength, _observables, _activeItem } = this;
 		if (!_itemsLength) return;
-		const entries = _observables.entries().toArray();
+		const entries = Array.from(_observables.entries());
 		const { scrollTop, scrollHeight, clientHeight } = scrollTarget;
+		if (scrollTop === this._lastScrollTop) return;
+		this._lastScrollTop = scrollTop;
 		if (scrollTop >= scrollHeight - clientHeight) {
 			const newActiveItem = entries[_itemsLength - 1]?.[1];
 			if (_activeItem !== newActiveItem) activate(this, newActiveItem);
@@ -245,7 +255,9 @@ var ScrollSpy = class extends BaseComponent {
 	*/
 	_toggleEventListeners = (add) => {
 		const { target, _observables, _observer, _scrollTo } = this;
-		(add ? addListener : removeListener)(target, mouseclickEvent, _scrollTo);
+		const action = add ? addListener : removeListener;
+		if (!target) return;
+		action(target, mouseclickEvent, _scrollTo);
 		if (add) _observables?.forEach((_, targetItem) => _observer.observe(targetItem));
 		else _observer.disconnect();
 	};
@@ -255,7 +267,6 @@ var ScrollSpy = class extends BaseComponent {
 		super.dispose();
 	}
 };
-//#endregion
 export { ScrollSpy as default };
 
 //# sourceMappingURL=scrollspy.mjs.map

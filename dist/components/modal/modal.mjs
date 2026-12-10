@@ -1,63 +1,77 @@
-/*!
-* Bootstrap Native Modal v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-import { Data, ObjectKeys, Timer, addClass, ariaHidden, ariaModal, closest, createCustomEvent, createElement, dispatchEvent, emulateTransitionEnd, focus, getAttribute, getDocument, getDocumentBody, getDocumentElement, getElementStyle, getElementTransitionDuration, getElementsByClassName, getInstance, getWindow, hasClass, isElement, isHTMLElement, isNode, isRTL, isString, keyEscape, keydownEvent, mouseclickEvent, normalizeOptions, querySelector, querySelectorAll, reflow, removeAttribute, removeClass, setAttribute, setElementStyle, toggleFocusTrap } from "@thednp/shorty";
+import { Data, ObjectKeys, Timer, addClass, ariaHidden, ariaModal, closest, createCustomEvent, createElement, dispatchEvent, emulateTransitionEnd, focus, getAttribute, getDocument, getDocumentBody, getDocumentElement, getElementStyle, getElementTransitionDuration, getInstance, getWindow, hasAttribute, hasClass, isElement, isNode, isRTL, isString, isVisible, keyEscape, keydownEvent, mouseclickEvent, normalizeOptions, querySelector, querySelectorAll, reflow, removeAttribute, removeClass, setAttribute, setElementStyle, toggleFocusTrap } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/dataBsDismiss.ts
+// src/strings/dataBsDismiss.ts
 /**
 * Global namespace for most components `dismiss` option.
 */
 const dataBsDismiss = "data-bs-dismiss";
-//#endregion
-//#region src/strings/fadeClass.ts
+// src/strings/fadeClass.ts
 /**
 * Global namespace for most components `fade` class.
 */
 const fadeClass = "fade";
-//#endregion
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/modalString.ts
+// src/strings/modalString.ts
 /** @type {string} */
 const modalString = "modal";
-//#endregion
-//#region src/strings/modalComponent.ts
+// src/strings/modalComponent.ts
 /** @type {string} */
 const modalComponent = "Modal";
-//#endregion
-//#region src/strings/dataBsTarget.ts
+// src/strings/dataBsTarget.ts
 /**
 * Global namespace for most components `target` option.
 */
 const dataBsTarget = "data-bs-target";
-//#endregion
-//#region src/strings/dataBsParent.ts
+// src/strings/dataBsParent.ts
 /**
 * Global namespace for most components `parent` option.
 */
 const dataBsParent = "data-bs-parent";
-//#endregion
-//#region src/strings/dataBsContainer.ts
+// src/strings/dataBsContainer.ts
 /**
 * Global namespace for most components `container` option.
 */
 const dataBsContainer = "data-bs-container";
-//#endregion
-//#region src/util/getTargetElement.ts
+// src/util/isEmptyAnchor.ts
+/**
+* Checks if an *event.target* or its parent has an `href="#"` value.
+* We need to prevent jumping around onclick, don't we?
+*
+* @param element the target element
+* @returns the query result
+*/
+const isEmptyAnchor = (element) => {
+	const parentAnchor = closest(element, "A");
+	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
+};
+// src/util/getTargetElement.ts
+/**
+* Resolves a selector-ish attribute value to an element, returning `null`
+* for invalid selectors (e.g. `href="#"`) instead of throwing.
+*
+* @param element the trigger element
+* @param att the attribute name
+* @param doc owner document of the trigger
+* @returns the resolved element or `null`
+*/
+const resolveTarget = (element, att, doc) => {
+	const attValue = getAttribute(element, att);
+	if (!attValue || att === "href" && isEmptyAnchor(element)) return null;
+	try {
+		return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
+	} catch {
+		return null;
+	}
+};
 /**
 * Returns the `Element` that THIS one targets
 * via `data-bs-target`, `href`, `data-bs-parent` or `data-bs-container`.
@@ -73,45 +87,47 @@ const getTargetElement = (element) => {
 		"href"
 	];
 	const doc = getDocument(element);
-	return targetAttr.map((att) => {
-		const attValue = getAttribute(element, att);
-		if (attValue) return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
-		return null;
-	}).filter((x) => x)[0];
+	return targetAttr.map((att) => resolveTarget(element, att, doc)).filter((x) => x)[0];
 };
-//#endregion
-//#region src/strings/fixedTopClass.ts
+// src/util/getTriggers.ts
+/**
+* Returns all toggle triggers in the document that target the given element.
+*
+* @param element the component element
+* @param selector toggle selector for the component
+* @returns trigger elements pointing at `element`
+*/
+const getTriggers = (element, selector) => [...querySelectorAll(selector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+// src/strings/fixedTopClass.ts
 /**
 * Global namespace for components `fixed-top` class.
 */
 const fixedTopClass = "fixed-top";
-//#endregion
-//#region src/strings/fixedBottomClass.ts
+// src/strings/fixedBottomClass.ts
 /**
 * Global namespace for components `fixed-bottom` class.
 */
 const fixedBottomClass = "fixed-bottom";
-//#endregion
-//#region src/strings/stickyTopClass.ts
+// src/strings/stickyTopClass.ts
 /**
 * Global namespace for components `sticky-top` class.
 */
 const stickyTopClass = "sticky-top";
-//#endregion
-//#region src/strings/positionStickyClass.ts
+// src/strings/positionStickyClass.ts
 /**
 * Global namespace for components `position-sticky` class.
 */
 const positionStickyClass = "position-sticky";
-//#endregion
-//#region src/util/scrollbar.ts
-const getFixedItems = (parent) => [
-	...getElementsByClassName(fixedTopClass, parent),
-	...getElementsByClassName(fixedBottomClass, parent),
-	...getElementsByClassName(stickyTopClass, parent),
-	...getElementsByClassName(positionStickyClass, parent),
-	...getElementsByClassName("is-fixed", parent)
-];
+// src/util/scrollbar.ts
+const fixedItemsSelector = [
+	fixedTopClass,
+	fixedBottomClass,
+	stickyTopClass,
+	positionStickyClass,
+	"is-fixed"
+].map((c) => `.${c}`).join(",");
+const stickyClasses = [stickyTopClass, positionStickyClass];
+const getFixedItems = (parent) => [...querySelectorAll(fixedItemsSelector, parent)];
 /**
 * Removes *padding* and *overflow* from the `<body>`
 * and all spacing from fixed items.
@@ -150,11 +166,12 @@ const measureScrollbar = (element) => {
 *
 * @param element the target modal/offcanvas
 * @param overflow body does overflow or not
+* @param scrollbarWidth pre-measured scrollbar width to skip a re-measure
 */
-const setScrollbar = (element, overflow) => {
+const setScrollbar = (element, overflow, scrollbarWidth) => {
 	const bd = getDocumentBody(element);
 	const bodyPad = parseInt(getElementStyle(bd, "paddingRight"), 10);
-	const sbWidth = getElementStyle(bd, "overflow") === "hidden" && bodyPad ? 0 : measureScrollbar(element);
+	const sbWidth = getElementStyle(bd, "overflow") === "hidden" && bodyPad ? 0 : scrollbarWidth ?? measureScrollbar(element);
 	const fixedItems = getFixedItems(bd);
 	if (!overflow) return;
 	setElementStyle(bd, {
@@ -162,22 +179,32 @@ const setScrollbar = (element, overflow) => {
 		paddingRight: `${bodyPad + sbWidth}px`
 	});
 	if (!fixedItems.length) return;
-	fixedItems.forEach((fixed) => {
-		const itemPadValue = getElementStyle(fixed, "paddingRight");
-		fixed.style.paddingRight = `${parseInt(itemPadValue, 10) + sbWidth}px`;
-		if (["sticky-top", "position-sticky"].some((c) => hasClass(fixed, c))) {
-			const itemMValue = getElementStyle(fixed, "marginRight");
-			fixed.style.marginRight = `${parseInt(itemMValue, 10) - sbWidth}px`;
-		}
+	fixedItems.map((fixed) => {
+		const isSticky = stickyClasses.some((c) => hasClass(fixed, c));
+		return {
+			fixed,
+			pad: parseInt(getElementStyle(fixed, "paddingRight"), 10) + sbWidth,
+			margin: isSticky ? parseInt(getElementStyle(fixed, "marginRight"), 10) - sbWidth : null
+		};
+	}).forEach(({ fixed, pad, margin }) => {
+		fixed.style.paddingRight = `${pad}px`;
+		if (margin !== null) fixed.style.marginRight = `${margin}px`;
 	});
 };
-//#endregion
-//#region src/strings/offcanvasString.ts
+// src/strings/offcanvasString.ts
 /** @type {string} */
 const offcanvasString = "offcanvas";
-//#endregion
-//#region src/util/popupContainer.ts
-const popupContainer = createElement({
+// src/util/createHTMLElement.ts
+/**
+* `createElement` asserting a non-undefined result. Centralizes the cast
+* shorty's `T | undefined` return otherwise forces at every call site.
+*
+* @param param tag name or attribute object
+* @returns the new element
+*/
+const createHTMLElement = (param) => createElement(param);
+// src/util/popupContainer.ts
+const popupContainer = createHTMLElement({
 	tagName: "div",
 	className: "popup-container"
 });
@@ -202,14 +229,15 @@ const hasPopup = (target, customContainer) => {
 	const lookup = isNode(customContainer) && customContainer.nodeName !== "BODY" ? customContainer : popupContainer;
 	return isNode(target) && lookup.contains(target);
 };
-//#endregion
-//#region src/util/backdrop.ts
+// src/util/backdrop.ts
 const backdropString = "backdrop";
 const modalBackdropClass = `${modalString}-${backdropString}`;
 const offcanvasBackdropClass = `${offcanvasString}-${backdropString}`;
 const modalActiveSelector = `.${modalString}.${showClass}`;
 const offcanvasActiveSelector = `.${offcanvasString}.${showClass}`;
-const overlay = createElement("div");
+const overlay = createHTMLElement("div");
+/** The element most recently opened with an overlay, if still open. */
+let currentOpenElement = null;
 /**
 * Returns the current active modal / offcancas element.
 *
@@ -217,6 +245,7 @@ const overlay = createElement("div");
 * @returns the requested element
 */
 const getCurrentOpen = (element) => {
+	if (currentOpenElement?.isConnected && hasClass(currentOpenElement, "show")) return currentOpenElement;
 	return querySelector(`${modalActiveSelector},${offcanvasActiveSelector}`, getDocument(element));
 };
 /**
@@ -241,6 +270,7 @@ const toggleOverlayType = (isModal) => {
 const appendOverlay = (element, hasFade, isModal) => {
 	toggleOverlayType(isModal);
 	appendPopup(overlay, getDocumentBody(element));
+	currentOpenElement = element;
 	if (hasFade) addClass(overlay, fadeClass);
 };
 /**
@@ -270,17 +300,9 @@ const removeOverlay = (element) => {
 		resetScrollbar(element);
 	}
 };
-//#endregion
-//#region src/util/isVisible.ts
-/**
-* @param element target
-* @returns the check result
-*/
-const isVisible = (element) => {
-	return isHTMLElement(element) && getElementStyle(element, "visibility") !== "hidden" && element.offsetParent !== null;
-};
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/isVisible.ts
+var isVisible_default = isVisible;
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -289,11 +311,9 @@ const isVisible = (element) => {
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -336,8 +356,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/modal.ts
+// src/components/modal.ts
 const modalSelector = `.${modalString}`;
 const modalToggleSelector = `[${dataBsToggle}="${modalString}"]`;
 const modalDismissSelector = `[${dataBsDismiss}="${modalString}"]`;
@@ -355,10 +374,19 @@ const getModalInstance = (element) => getInstance(element, modalComponent);
 * A `Modal` initialization callback.
 */
 const modalInitCallback = (element) => new Modal(element);
-const showModalEvent = createCustomEvent(`show.bs.${modalString}`);
-const shownModalEvent = createCustomEvent(`shown.bs.${modalString}`);
-const hideModalEvent = createCustomEvent(`hide.bs.${modalString}`);
-const hiddenModalEvent = createCustomEvent(`hidden.bs.${modalString}`);
+/** Returns a fresh `show.bs.modal` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showModalEvent = (props) => createCustomEvent(`show.bs.${modalString}`, props);
+/** Returns a fresh `shown.bs.modal` event. */
+const shownModalEvent = (props) => createCustomEvent(`shown.bs.${modalString}`, props);
+/** Returns a fresh `hide.bs.modal` event. */
+const hideModalEvent = (props) => createCustomEvent(`hide.bs.${modalString}`, props);
+/** Returns a fresh `hidden.bs.modal` event. */
+const hiddenModalEvent = (props) => createCustomEvent(`hidden.bs.${modalString}`, props);
+/** The related target of the last `show()` call, per instance. */
+const showRelatedTargets = /* @__PURE__ */ new WeakMap();
+/** Timer key for the deferred `show()` (overlay delay). */
+const modalShowKey = "modalShow";
 /**
 * Applies special style for the `<body>` and fixed elements
 * when a modal instance is shown to the user.
@@ -371,8 +399,11 @@ const setModalScrollbar = (self) => {
 	const { clientHeight, scrollHeight } = getDocumentElement(element);
 	const { clientHeight: modalHeight, scrollHeight: modalScrollHeight } = element;
 	const modalOverflow = modalHeight !== modalScrollHeight;
-	if (!modalOverflow && scrollbarWidth) setElementStyle(element, { [!isRTL(element) ? "paddingRight" : "paddingLeft"]: `${scrollbarWidth}px` });
-	setScrollbar(element, modalOverflow || clientHeight !== scrollHeight);
+	if (!modalOverflow && scrollbarWidth) {
+		const padStyle = { [!isRTL(element) ? "paddingRight" : "paddingLeft"]: `${scrollbarWidth}px` };
+		setElementStyle(element, padStyle);
+	}
+	setScrollbar(element, modalOverflow || clientHeight !== scrollHeight, scrollbarWidth);
 };
 /**
 * Toggles on/off the listeners of events that close the modal.
@@ -401,10 +432,9 @@ const afterModalHide = (self) => {
 		display: ""
 	});
 	toggleModalDismiss(self);
-	const focusElement = showModalEvent.relatedTarget || triggers.find(isVisible);
+	const focusElement = showRelatedTargets.get(self) || triggers.find(isVisible_default);
 	if (focusElement) focus(focusElement);
-	hiddenModalEvent.relatedTarget = relatedTarget || void 0;
-	dispatchEvent(element, hiddenModalEvent);
+	dispatchEvent(element, hiddenModalEvent({ relatedTarget: relatedTarget || void 0 }));
 	toggleFocusTrap(element);
 };
 /**
@@ -416,8 +446,7 @@ const afterModalShow = (self) => {
 	const { element, relatedTarget } = self;
 	focus(element);
 	toggleModalDismiss(self, true);
-	shownModalEvent.relatedTarget = relatedTarget || void 0;
-	dispatchEvent(element, shownModalEvent);
+	dispatchEvent(element, shownModalEvent({ relatedTarget: relatedTarget || void 0 }));
 	toggleFocusTrap(element);
 };
 /**
@@ -529,7 +558,7 @@ var Modal = class extends BaseComponent {
 		const modalDialog = querySelector(`.${modalString}-dialog`, element);
 		if (!modalDialog) return;
 		this.modalDialog = modalDialog;
-		this.triggers = [...querySelectorAll(modalToggleSelector, getDocument(element))].filter((btn) => getTargetElement(btn) === element);
+		this.triggers = getTriggers(element, modalToggleSelector);
 		this.isStatic = this.options.backdrop === "static";
 		this.hasFade = hasClass(element, fadeClass);
 		this.relatedTarget = null;
@@ -559,9 +588,10 @@ var Modal = class extends BaseComponent {
 		const { backdrop } = options;
 		let overlayDelay = 0;
 		if (hasClass(element, "show")) return;
-		showModalEvent.relatedTarget = relatedTarget || void 0;
-		dispatchEvent(element, showModalEvent);
-		if (showModalEvent.defaultPrevented) return;
+		const showEvent = showModalEvent({ relatedTarget: relatedTarget || void 0 });
+		showRelatedTargets.set(this, relatedTarget || void 0);
+		dispatchEvent(element, showEvent);
+		if (showEvent.defaultPrevented) return;
 		const currentOpen = getCurrentOpen(element);
 		if (currentOpen && currentOpen !== element) {
 			const that = getModalInstance(currentOpen) || getInstance(currentOpen, "Offcanvas");
@@ -572,7 +602,7 @@ var Modal = class extends BaseComponent {
 			else toggleOverlayType(true);
 			overlayDelay = getElementTransitionDuration(overlay);
 			showOverlay();
-			setTimeout(() => beforeModalShow(this), overlayDelay);
+			Timer.set(element, () => beforeModalShow(this), overlayDelay, modalShowKey);
 		} else {
 			beforeModalShow(this);
 			if (currentOpen && hasClass(overlay, "show")) hideOverlay();
@@ -581,10 +611,11 @@ var Modal = class extends BaseComponent {
 	/** Hide the modal from the user. */
 	hide() {
 		const { element, hasFade, relatedTarget } = this;
+		Timer.clear(element, modalShowKey);
 		if (!hasClass(element, "show")) return;
-		hideModalEvent.relatedTarget = relatedTarget || void 0;
-		dispatchEvent(element, hideModalEvent);
-		if (hideModalEvent.defaultPrevented) return;
+		const hideEvent = hideModalEvent({ relatedTarget: relatedTarget || void 0 });
+		dispatchEvent(element, hideEvent);
+		if (hideEvent.defaultPrevented) return;
 		removeClass(element, showClass);
 		setAttribute(element, ariaHidden, "true");
 		removeAttribute(element, ariaModal);
@@ -605,22 +636,26 @@ var Modal = class extends BaseComponent {
 	_toggleEventListeners = (add) => {
 		const action = add ? addListener : removeListener;
 		const { triggers } = this;
-		if (!triggers.length) return;
+		if (!triggers?.length) return;
 		triggers.forEach((btn) => {
 			action(btn, mouseclickEvent, modalClickHandler);
 		});
 	};
 	/** Removes the `Modal` component from target element. */
 	dispose() {
-		const { modalDialog, hasFade } = { ...this };
-		const callback = () => setTimeout(() => super.dispose(), 17);
+		const { element, modalDialog, hasFade } = this;
+		showRelatedTargets.delete(this);
+		Timer.clear(element, modalShowKey);
+		const callback = () => Timer.set(element, () => {
+			Timer.clear(element, modalShowKey);
+			super.dispose();
+		}, 17, modalShowKey);
 		this.hide();
 		this._toggleEventListeners();
 		if (hasFade) emulateTransitionEnd(modalDialog, callback);
 		else callback();
 	}
 };
-//#endregion
 export { Modal as default };
 
 //# sourceMappingURL=modal.mjs.map

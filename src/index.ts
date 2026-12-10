@@ -1,3 +1,5 @@
+"use strict";
+
 import Alert from "./components/alert";
 import Button from "./components/button";
 import Carousel from "./components/carousel";
@@ -29,5 +31,3 @@ export {
   Toast,
   Tooltip,
 };
-
-export {};

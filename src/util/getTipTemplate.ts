@@ -12,9 +12,7 @@ const getTipTemplate = (tipType: string) => {
   const header = !isTooltip ? `<h3 class="${tipType}-header"></h3>` : "";
   const arrow = `<div class="${tipType}-arrow"></div>`;
   const body = `<div class="${bodyClass}"></div>`;
-  return `<div class="${tipType}" role="${tooltipString}">${
-    header + arrow + body
-  }</div>`;
+  return `<div class="${tipType}" role="${tooltipString}">${header + arrow + body}</div>`;
 };
 
 export default getTipTemplate;

@@ -25,7 +25,6 @@ import {
   mouseenterEvent,
   mousehoverEvent,
   mouseleaveEvent,
-  ObjectAssign,
   passiveHandler,
   removeAttribute,
   removeClass,
@@ -45,11 +44,11 @@ import showClass from "~/strings/showClass";
 import tooltipString from "~/strings/tooltipString";
 import tooltipComponent from "~/strings/tooltipComponent";
 import popoverString from "~/strings/popoverString";
-import popoverComponent from "~/strings/popoverComponent";
 import modalString from "~/strings/modalString";
 import offcanvasString from "~/strings/offcanvasString";
 
 import styleTip from "~/util/styleTip";
+import { TRANSITION_BUFFER_MS } from "~/util/constants";
 import createTip from "~/util/createTip";
 import { appendPopup, hasPopup, removePopup } from "~/util/popupContainer";
 import getElementContainer from "~/util/getElementContainer";
@@ -60,16 +59,14 @@ import type { PopoverEvent, PopoverOptions } from "~/interface/popover";
 
 // TOOLTIP PRIVATE GC
 // ==================
-const tooltipSelector =
-  `[${dataBsToggle}="${tooltipString}"],[data-tip="${tooltipString}"]`;
+const tooltipSelector = `[${dataBsToggle}="${tooltipString}"],[data-tip="${tooltipString}"]`;
 const titleAttr = "title";
 
 /**
  * Static method which returns an existing `Tooltip` instance associated
  * to a target `Element`.
  */
-let getTooltipInstance = (element: Element) =>
-  getInstance<Tooltip>(element, tooltipComponent);
+const getTooltipInstance = (element: Element) => getInstance<Tooltip>(element, tooltipComponent);
 
 /**
  * A `Tooltip` initialization callback.
@@ -86,10 +83,7 @@ const tooltipInitCallback = (element: Element) => new Tooltip(element);
 const removeTooltip = (self: Tooltip) => {
   const { element, tooltip, container } = self;
   removeAttribute(element, ariaDescribedBy);
-  removePopup(
-    tooltip,
-    container,
-  );
+  removePopup(tooltip, container);
 };
 
 /**
@@ -100,8 +94,7 @@ const removeTooltip = (self: Tooltip) => {
 const hasTip = (self: Tooltip): boolean | undefined => {
   const { tooltip, container } = self;
 
-  return tooltip &&
-    hasPopup(tooltip, container);
+  return tooltip && hasPopup(tooltip, container);
 };
 
 /**
@@ -110,14 +103,20 @@ const hasTip = (self: Tooltip): boolean | undefined => {
  * @param self the `Tooltip` instance
  * @param callback the parent dispose callback
  */
+/** Timer key for the deferred dispose completion. */
+const tooltipDisposeKey = "tooltipDispose";
+
 const disposeTooltipComplete = (self: Tooltip, callback?: () => void) => {
   const { element } = self;
   self._toggleEventListeners();
 
+  // complete teardown: detach document-level handlers (incl. the position
+  // observer) and remove the tip node — hide() only covers the animated path
+  toggleTooltipOpenHandlers(self);
+  removeTooltip(self);
+
   // istanbul ignore else @preserve
-  if (
-    hasAttribute(element, dataOriginalTitle) && self.name === tooltipComponent
-  ) {
+  if (hasAttribute(element, dataOriginalTitle) && self.name === tooltipComponent) {
     toggleTooltipTitle(self);
   }
   // istanbul ignore else @preserve
@@ -134,12 +133,7 @@ const toggleTooltipAction = (self: Tooltip, add?: boolean) => {
   const action = add ? addListener : removeListener;
   const { element } = self;
 
-  action(
-    getDocument(element),
-    touchstartEvent,
-    self.handleTouch,
-    passiveHandler,
-  );
+  action(getDocument(element), touchstartEvent, self.handleTouch, passiveHandler);
 };
 
 /**
@@ -149,10 +143,7 @@ const toggleTooltipAction = (self: Tooltip, add?: boolean) => {
  */
 const tooltipShownAction = (self: Tooltip) => {
   const { element } = self;
-  const shownTooltipEvent = createCustomEvent<
-    Record<string, never>,
-    TooltipEvent | PopoverEvent
-  >(
+  const shownTooltipEvent = createCustomEvent<Record<string, never>, TooltipEvent | PopoverEvent>(
     `shown.bs.${toLowerCase(self.name)}`,
   );
 
@@ -168,10 +159,7 @@ const tooltipShownAction = (self: Tooltip) => {
  */
 const tooltipHiddenAction = (self: Tooltip) => {
   const { element } = self;
-  const hiddenTooltipEvent = createCustomEvent<
-    Record<string, never>,
-    TooltipEvent | PopoverEvent
-  >(
+  const hiddenTooltipEvent = createCustomEvent<Record<string, never>, TooltipEvent | PopoverEvent>(
     `hidden.bs.${toLowerCase(self.name)}`,
   );
 
@@ -190,13 +178,14 @@ const tooltipHiddenAction = (self: Tooltip) => {
  */
 const toggleTooltipOpenHandlers = (self: Tooltip, add?: boolean) => {
   const action = add ? addListener : removeListener;
-  const { element, tooltip } = self;
+  const { element } = self;
   const parentModal = closest(element, `.${modalString}`);
   const parentOffcanvas = closest(element, `.${offcanvasString}`);
 
   if (add) {
-    [element, tooltip]
-      .forEach((target) => self._observer.observe(target));
+    // observe the trigger only; observing the tip doubles the observer's
+    // per-frame polling cost for no positioning benefit
+    self._observer.observe(element);
   } else self._observer.disconnect();
 
   // dismiss tooltips inside modal / offcanvas
@@ -223,9 +212,7 @@ const toggleTooltipTitle = (self: Tooltip, content?: string) => {
     element,
     titleAtt[content ? 0 : 1],
     // istanbul ignore next @preserve
-    content ||
-      getAttribute(element, titleAtt[0]) ||
-      "",
+    content || getAttribute(element, titleAtt[0]) || "",
   );
   removeAttribute(element, titleAtt[content ? 1 : 0]);
 };
@@ -259,11 +246,6 @@ export default class Tooltip extends BaseComponent {
     const { element } = this;
     const isTooltip = this.name === tooltipComponent;
     const tipString = isTooltip ? tooltipString : popoverString;
-    const tipComponent = isTooltip ? tooltipComponent : popoverComponent;
-
-    // istanbul ignore next @preserve: this is to set Popover too
-    getTooltipInstance = <T extends Tooltip>(elem: Element) =>
-      getInstance<T>(elem, tipComponent);
 
     // additional properties
     this.enabled = true;
@@ -275,29 +257,21 @@ export default class Tooltip extends BaseComponent {
 
     // invalidate
     // istanbul ignore else @preserve
-    if (((!options.title && isTooltip) || (!isTooltip && !options.content))) {
+    if ((!options.title && isTooltip) || (!isTooltip && !options.content)) {
       return;
     }
 
-    // reset default options
-    ObjectAssign(tooltipDefaults, { titleAttr: "" });
-
     // set title attributes and add event listeners
     // istanbul ignore else @preserve
-    if (
-      hasAttribute(element, titleAttr) && isTooltip &&
-      typeof options.title === "string"
-    ) {
+    if (hasAttribute(element, titleAttr) && isTooltip && typeof options.title === "string") {
       toggleTooltipTitle(this, options.title);
     }
 
     // set containers
     const container = getElementContainer(element);
     const offsetParent = ["sticky", "fixed", "relative"].some(
-        (position) =>
-          getElementStyle(container, "position") ===
-            position,
-      )
+      (position) => getElementStyle(container, "position") === position,
+    )
       ? container
       : getWindow(element);
 
@@ -351,9 +325,7 @@ export default class Tooltip extends BaseComponent {
           const showTooltipEvent = createCustomEvent<
             Record<string, never>,
             TooltipEvent | PopoverEvent
-          >(
-            `show.bs.${toLowerCase(this.name)}`,
-          );
+          >(`show.bs.${toLowerCase(this.name)}`);
           dispatchEvent(element, showTooltipEvent);
 
           // istanbul ignore else @preserve
@@ -374,7 +346,7 @@ export default class Tooltip extends BaseComponent {
             } else tooltipShownAction(this);
           }
         },
-        17,
+        TRANSITION_BUFFER_MS,
         "in",
       );
     }
@@ -396,9 +368,7 @@ export default class Tooltip extends BaseComponent {
           const hideTooltipEvent = createCustomEvent<
             Record<string, never>,
             TooltipEvent | PopoverEvent
-          >(
-            `hide.bs.${toLowerCase(this.name)}`,
-          );
+          >(`hide.bs.${toLowerCase(this.name)}`);
           dispatchEvent(element, hideTooltipEvent);
 
           // istanbul ignore else @preserve
@@ -413,7 +383,7 @@ export default class Tooltip extends BaseComponent {
             } else tooltipHiddenAction(this);
           }
         },
-        delay + 17,
+        delay + TRANSITION_BUFFER_MS,
         "out",
       );
     }
@@ -491,9 +461,7 @@ export default class Tooltip extends BaseComponent {
     const { element, options, btn } = this;
     const { trigger } = options;
     const isPopover = this.name !== tooltipComponent;
-    const dismissible = isPopover && (options as PopoverOptions).dismissible
-      ? true
-      : false;
+    const dismissible = isPopover && (options as PopoverOptions).dismissible ? true : false;
 
     // istanbul ignore else @preserve
     if (!trigger.includes("manual")) {
@@ -510,12 +478,7 @@ export default class Tooltip extends BaseComponent {
           // istanbul ignore else @preserve
           if (!dismissible) {
             action(element, mouseleaveEvent, this.handleHide);
-            action(
-              getDocument(element),
-              touchstartEvent,
-              this.handleTouch,
-              passiveHandler,
-            );
+            action(getDocument(element), touchstartEvent, this.handleTouch, passiveHandler);
           }
         } else if (tr === mouseclickEvent) {
           action(element, tr, !dismissible ? this.toggle : this.handleShow);
@@ -538,15 +501,25 @@ export default class Tooltip extends BaseComponent {
 
   /** Removes the `Tooltip` from the target element. */
   dispose() {
-    const { tooltip, options } = this;
-    const clone = { ...this, name: this.name };
+    const { element, tooltip } = this;
+
+    // intentional prototype-less snapshot of own properties, required
+    // after `super.dispose()` deletes them
+    const clone = Object.assign({}, this, { name: this.name });
     const callback = () =>
-      setTimeout(
-        () => disposeTooltipComplete(clone, () => super.dispose()),
-        17,
+      Timer.set(
+        element,
+        () => {
+          Timer.clear(element, tooltipDisposeKey);
+          disposeTooltipComplete(clone, () => super.dispose());
+        },
+        TRANSITION_BUFFER_MS,
+        tooltipDisposeKey,
       );
 
-    if (options.animation && hasTip(clone)) {
+    // hide whenever a tip is present (not only when animated), so the tip
+    // node, observer and document handlers are always torn down
+    if (hasTip(clone)) {
       this.options.delay = 0; // reset delay
       this.hide();
       emulateTransitionEnd(tooltip, callback);

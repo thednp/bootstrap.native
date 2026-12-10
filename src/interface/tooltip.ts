@@ -18,7 +18,7 @@ export interface TooltipOptions extends BaseOptions {
 
 export interface TooltipEvent extends OriginalEvent {
   readonly type:
-    | string
+    // | string
     | "show.bs.tooltip"
     | "shown.bs.tooltip"
     | "hide.bs.tooltip"

@@ -1,16 +1,6 @@
-/*!
-* Bootstrap Native Tab v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
-//#region src/interface/baseComponent.d.ts
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -28,13 +18,18 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/components/tab.d.ts
+/**
+ * Static method which returns an existing `Tab` instance associated
+ * to a target `Element`.
+ */
+declare const getTabInstance: (element: Element) => Tab | null;
+/** A `Tab` initialization callback. */
+declare const tabInitCallback: (element: Element) => Tab;
 /** Creates a new `Tab` instance. */
-declare class Tab extends BaseComponent {
+export default class Tab extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => Tab;
-  static getInstance: (element: Element) => Tab | null;
+  static init: typeof tabInitCallback;
+  static getInstance: typeof getTabInstance;
   element: HTMLElement;
   nav: HTMLElement | null;
   content: HTMLElement | null;
@@ -58,6 +53,5 @@ declare class Tab extends BaseComponent {
   /** Removes the `Tab` component from the target element. */
   dispose(): void;
 }
-//#endregion
-export { Tab as default };
+export {};
 //# sourceMappingURL=tab.d.mts.map

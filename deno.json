@@ -1,7 +1,0 @@
-{
-  "lint": {
-    "rules": {
-      "exclude": ["no-sloppy-imports"]
-    }
-  }
-}

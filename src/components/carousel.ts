@@ -24,7 +24,6 @@ import {
   mouseclickEvent,
   mouseenterEvent,
   mouseleaveEvent,
-  ObjectAssign,
   passiveHandler,
   pointerdownEvent,
   PointerEvent,
@@ -46,6 +45,7 @@ import dataBsTarget from "~/strings/dataBsTarget";
 import carouselString from "~/strings/carouselString";
 import carouselComponent from "~/strings/carouselComponent";
 import getTargetElement from "~/util/getTargetElement";
+import clearTimers from "~/util/clearTimers";
 import isDisabled from "~/util/isDisabled";
 import BaseComponent from "./base-component";
 import type { CarouselEvent, CarouselOptions } from "~/interface/carousel";
@@ -78,28 +78,31 @@ const carouselDefaults: CarouselOptions = {
  * Static method which returns an existing `Carousel` instance associated
  * to a target `Element`.
  */
-const getCarouselInstance = (element: Element) =>
-  getInstance<Carousel>(element, carouselComponent);
+const getCarouselInstance = (element: Element) => getInstance<Carousel>(element, carouselComponent);
 
 /**
  * A `Carousel` initialization callback.
  */
 const carouselInitCallback = (element: Element) => new Carousel(element);
 
-let startX = 0;
-let currentX = 0;
-let endX = 0;
+/** Live carousel instances, for document-level pointer/keyboard routing. */
+const carouselInstances = new Set<Carousel>();
+
+const formFieldRegex = /textarea|input|select/i;
+
+/** Minimum horizontal pointer travel (px) that counts as a swipe. */
+const swipeThresholdPx = 120;
 
 // CAROUSEL CUSTOM EVENTS
 // ======================
-const carouselSlideEvent = createCustomEvent<
-  CarouselEventProperties,
-  CarouselEvent
->(`slide.bs.${carouselString}`);
-const carouselSlidEvent = createCustomEvent<
-  CarouselEventProperties,
-  CarouselEvent
->(`slid.bs.${carouselString}`);
+/** Returns a fresh `slide.bs.carousel` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const carouselSlideEvent = (props?: CarouselEventProperties) =>
+  createCustomEvent<CarouselEventProperties, CarouselEvent>(`slide.bs.${carouselString}`, props);
+
+/** Returns a fresh `slid.bs.carousel` event. */
+const carouselSlidEvent = (props?: CarouselEventProperties) =>
+  createCustomEvent<CarouselEventProperties, CarouselEvent>(`slid.bs.${carouselString}`, props);
 
 // CAROUSEL EVENT HANDLERS
 // =======================
@@ -124,14 +127,19 @@ const carouselTransitionEndHandler = (self: Carousel) => {
     removeClass(slides[activeItem], activeClass);
     removeClass(slides[activeItem], `${carouselItem}-${directionClass}`);
 
-    dispatchEvent(element, carouselSlidEvent);
+    dispatchEvent(
+      element,
+      carouselSlidEvent({
+        relatedTarget: slides[index],
+        from: activeItem,
+        to: index,
+        direction,
+      }),
+    );
     Timer.clear(element, dataBsSlide);
 
     // must check if a previous instance is disposed
-    if (
-      self.cycle && !getDocument(element).hidden && options.interval &&
-      !self.isPaused
-    ) {
+    if (self.cycle && !getDocument(element).hidden && options.interval && !self.isPaused) {
       self.cycle();
     }
   }
@@ -178,8 +186,7 @@ function carouselIndicatorHandler(this: HTMLElement, e: MouseEvent) {
 
   const newIndex = Number(
     // istanbul ignore next @preserve
-    getAttribute(this, dataBsSlideTo) ||
-      0,
+    getAttribute(this, dataBsSlideTo) || 0,
   );
 
   // istanbul ignore else @preserve
@@ -223,18 +230,17 @@ function carouselControlsHandler(this: HTMLElement, e: MouseEvent) {
  *
  * @param e the `Event` object
  */
-const carouselKeyHandler = (
-  { code, target }: KeyboardEvent & { target: Node },
-) => {
-  const doc = getDocument(target);
-  const [element] = [...querySelectorAll<HTMLElement>(carouselSelector, doc)]
-    .filter((x) => isElementInScrollRange(x));
-  const self = getCarouselInstance(element);
+const carouselKeyHandler = ({ code, target }: KeyboardEvent & { target: Node }) => {
+  const self = [...carouselInstances].find(
+    (i) =>
+      i.element.isConnected &&
+      isElementInScrollRange(i.element) &&
+      getCarouselInstance(i.element) === i,
+  );
 
   // istanbul ignore next @preserve
-  if (
-    !self || self.isAnimating || /textarea|input|select/i.test(target.nodeName)
-  ) return;
+  if (!self || self.isAnimating || formFieldRegex.test(target.nodeName)) return;
+  const { element } = self;
 
   const RTL = isRTL(element);
   const arrowKeyNext = !RTL ? keyArrowRight : keyArrowLeft;
@@ -280,10 +286,7 @@ function carouselDragHandler<T extends HTMLElement>(
  *
  * @param e the `Event` object
  */
-function carouselPointerDownHandler(
-  this: HTMLElement,
-  e: PointerEvent<HTMLElement>,
-) {
+function carouselPointerDownHandler(this: HTMLElement, e: PointerEvent<HTMLElement>) {
   const { target } = e;
   const self = getCarouselInstance(this);
 
@@ -294,11 +297,15 @@ function carouselPointerDownHandler(
   const { controls, indicator } = self;
   // istanbul ignore else @preserve
   if (
-    ![...controls, indicator].every((el) =>
-      el && (el === target || el.contains(target))
-    ) && this.contains(target)
+    ![...controls, indicator].every((el) => el && (el === target || el.contains(target))) &&
+    this.contains(target)
   ) {
-    startX = e.pageX;
+    // prevent the drag from starting a text selection, which the
+    // pointerup handler would otherwise (correctly) treat as no-swipe;
+    // remember if a selection already existed before this drag
+    e.preventDefault();
+    self.dragHadSelection = !!getDocument(this).getSelection()?.toString().length;
+    self.dragStartX = e.pageX;
 
     // istanbul ignore else @preserve
     // if (this.contains(target)) {
@@ -319,7 +326,10 @@ function carouselPointerDownHandler(
  * @param e
  */
 const carouselPointerMoveHandler = (e: PointerEvent<HTMLElement>) => {
-  currentX = e.pageX;
+  carouselInstances.forEach((i) => {
+    // istanbul ignore else @preserve
+    if (i.isTouch) i.dragCurrentX = e.pageX;
+  });
 };
 
 /**
@@ -330,38 +340,42 @@ const carouselPointerMoveHandler = (e: PointerEvent<HTMLElement>) => {
 const carouselPointerUpHandler = (e: PointerEvent<HTMLElement>) => {
   const { target } = e;
   const doc = getDocument(target);
-  const self = [...querySelectorAll(carouselSelector, doc)]
-    .map((c) => getCarouselInstance(c) as Carousel)
-    .find((i) => i.isTouch) as Carousel;
+  const self = [...carouselInstances].find((i) => i.isTouch);
 
   // istanbul ignore if @preserve
   if (!self) return;
 
-  const { element, index } = self;
+  const { element, index, dragStartX, dragCurrentX } = self;
   const RTL = isRTL(element);
-  endX = e.pageX;
+  self.dragEndX = e.pageX;
 
   self.isTouch = false;
   toggleCarouselTouchHandlers(self);
 
   if (
-    !doc.getSelection()?.toString().length &&
     element.contains(target) &&
-    Math.abs(startX - endX) > 120
+    Math.abs(dragStartX - self.dragEndX) > swipeThresholdPx &&
+    !self.dragHadSelection
   ) {
+    // dragging over captions starts a text selection; a swipe this long
+    // is a slide intent, so drop the drag-created selection instead of
+    // letting it veto the slide (a selection made before the drag, see
+    // `dragHadSelection`, still vetoes as before)
+    doc.getSelection()?.removeAllRanges();
+
     // determine next index to slide to
     // istanbul ignore else @preserve
-    if (currentX < startX) {
+    if (dragCurrentX < dragStartX) {
       self.to(index + (RTL ? -1 : 1));
-    } else if (currentX > startX) {
+    } else if (dragCurrentX > dragStartX) {
       self.to(index + (RTL ? 1 : -1));
     }
   }
 
   // reset pointer position
-  startX = 0;
-  currentX = 0;
-  endX = 0;
+  self.dragStartX = 0;
+  self.dragCurrentX = 0;
+  self.dragEndX = 0;
 };
 
 // CAROUSEL PRIVATE METHODS
@@ -389,18 +403,8 @@ const activateCarouselIndicator = (self: Carousel, index: number) => {
 const toggleCarouselTouchHandlers = (self: Carousel, add?: boolean) => {
   const { element } = self;
   const action = add ? addListener : removeListener;
-  action(
-    getDocument(element),
-    pointermoveEvent,
-    carouselPointerMoveHandler,
-    passiveHandler,
-  );
-  action(
-    getDocument(element),
-    pointerupEvent,
-    carouselPointerUpHandler,
-    passiveHandler,
-  );
+  action(getDocument(element), pointermoveEvent, carouselPointerMoveHandler, passiveHandler);
+  action(getDocument(element), pointerupEvent, carouselPointerUpHandler, passiveHandler);
 };
 
 /**
@@ -411,10 +415,7 @@ const toggleCarouselTouchHandlers = (self: Carousel, add?: boolean) => {
  */
 const getActiveIndex = (self: Carousel) => {
   const { slides, element } = self;
-  const activeItem = querySelector<HTMLElement>(
-    `.${carouselItem}.${activeClass}`,
-    element,
-  );
+  const activeItem = querySelector<HTMLElement>(`.${carouselItem}.${activeClass}`, element);
   return activeItem ? [...slides].indexOf(activeItem) : -1;
 };
 
@@ -430,6 +431,10 @@ export default class Carousel extends BaseComponent {
   declare direction: "right" | "left";
   declare index: number;
   declare isTouch: boolean;
+  declare dragStartX: number;
+  declare dragCurrentX: number;
+  declare dragEndX: number;
+  declare dragHadSelection: boolean;
   declare slides: HTMLCollectionOf<HTMLElement>;
   declare controls: HTMLElement[];
   declare indicator: HTMLElement | null;
@@ -448,6 +453,18 @@ export default class Carousel extends BaseComponent {
     // additional properties
     this.direction = isRTL(element) ? "right" : "left";
     this.isTouch = false;
+    this.dragStartX = 0;
+    this.dragCurrentX = 0;
+    this.dragEndX = 0;
+    this.dragHadSelection = false;
+
+    // register for document-level pointer/keyboard routing,
+    // replacing any previous instance for the same element
+    // (`super()` already overwrote the Data entry, so prune by element)
+    carouselInstances.forEach((other) => {
+      if (other !== this && other.element === element) carouselInstances.delete(other);
+    });
+    carouselInstances.add(this);
 
     // carousel elements
     // a LIVE collection is prefferable
@@ -460,9 +477,7 @@ export default class Carousel extends BaseComponent {
 
     const activeIndex = getActiveIndex(this);
     // recover item from disposed instance
-    const transitionItem = [...slides].find((s) =>
-      matches(s, `.${carouselItem}-next`)
-    );
+    const transitionItem = [...slides].find((s) => matches(s, `.${carouselItem}-next`));
     this.index = activeIndex;
 
     // external controls must be within same document context
@@ -470,35 +485,25 @@ export default class Carousel extends BaseComponent {
 
     this.controls = [
       ...querySelectorAll<HTMLElement>(`[${dataBsSlide}]`, element),
-      ...querySelectorAll<HTMLElement>(
-        `[${dataBsSlide}][${dataBsTarget}="#${element.id}"]`,
-        doc,
-      ),
+      ...querySelectorAll<HTMLElement>(`[${dataBsSlide}][${dataBsTarget}="#${element.id}"]`, doc),
     ].filter((c, i, ar) => i === ar.indexOf(c));
 
-    this.indicator = querySelector<HTMLElement>(
-      `.${carouselString}-indicators`,
-      element,
-    );
+    this.indicator = querySelector<HTMLElement>(`.${carouselString}-indicators`, element);
 
     // a LIVE collection is preffered
     this.indicators = [
       ...(this.indicator
         ? querySelectorAll<HTMLElement>(`[${dataBsSlideTo}]`, this.indicator)
-        /* istanbul ignore next @preserve */ : []),
-      ...querySelectorAll<HTMLElement>(
-        `[${dataBsSlideTo}][${dataBsTarget}="#${element.id}"]`,
-        doc,
-      ),
+        : /* istanbul ignore next @preserve */ []),
+      ...querySelectorAll<HTMLElement>(`[${dataBsSlideTo}][${dataBsTarget}="#${element.id}"]`, doc),
     ].filter((c, i, ar) => i === ar.indexOf(c));
 
     // set JavaScript and DATA API options
     const { options } = this;
 
     // don't use TRUE as interval, it's actually 0, use the default 5000ms better
-    this.options.interval = options.interval === true
-      ? carouselDefaults.interval
-      : options.interval;
+    this.options.interval =
+      options.interval === true ? carouselDefaults.interval : options.interval;
 
     // set first slide active if none
     // istanbul ignore next @preserve - impossible to test
@@ -544,10 +549,7 @@ export default class Carousel extends BaseComponent {
    * Check if instance is animating.
    */
   get isAnimating() {
-    return querySelector(
-      `.${carouselItem}-next,.${carouselItem}-prev`,
-      this.element,
-    ) !== null;
+    return querySelector(`.${carouselItem}-next,.${carouselItem}-prev`, this.element) !== null;
   }
 
   // CAROUSEL PUBLIC METHODS
@@ -568,10 +570,7 @@ export default class Carousel extends BaseComponent {
         // it's very important to check self.element
         // where instance might have been disposed
         // istanbul ignore else @preserve
-        if (
-          this.element && !this.isPaused && !this.isTouch &&
-          isElementInScrollRange(element)
-        ) {
+        if (this.element && !this.isPaused && !this.isTouch && isElementInScrollRange(element)) {
           this.to(index + 1);
         }
       },
@@ -627,20 +626,13 @@ export default class Carousel extends BaseComponent {
     // when controled via methods, make sure to check again
     // first return if we're on the same item #227
     // `to()` must be SPAM protected by Timer
-    if (
-      this.isAnimating || activeItem === next ||
-      Timer.get(element, dataBsSlide)
-    ) return;
+    if (this.isAnimating || activeItem === next || Timer.get(element, dataBsSlide)) return;
 
     // determine transition direction
     // istanbul ignore else @preserve
-    if (
-      activeItem < next || (activeItem === 0 && next === slides.length - 1)
-    ) {
+    if (activeItem < next || (activeItem === 0 && next === slides.length - 1)) {
       this.direction = RTL ? "right" : "left"; // next
-    } else if (
-      activeItem > next || (activeItem === slides.length - 1 && next === 0)
-    ) {
+    } else if (activeItem > next || (activeItem === slides.length - 1 && next === 0)) {
       this.direction = RTL ? "left" : "right"; // prev
     }
     const { direction } = this;
@@ -664,21 +656,18 @@ export default class Carousel extends BaseComponent {
     };
 
     // update event properties
-    ObjectAssign(carouselSlideEvent, eventProperties);
-    ObjectAssign(carouselSlidEvent, eventProperties);
+    const slideEvent = carouselSlideEvent(eventProperties);
+    const slidEvent = carouselSlidEvent(eventProperties);
 
     // discontinue when prevented
-    dispatchEvent(element, carouselSlideEvent);
-    if (carouselSlideEvent.defaultPrevented) return;
+    dispatchEvent(element, slideEvent);
+    if (slideEvent.defaultPrevented) return;
 
     // update index
     this.index = next;
     activateCarouselIndicator(this, next);
 
-    if (
-      getElementTransitionDuration(slides[next]) &&
-      hasClass(element, "slide")
-    ) {
+    if (getElementTransitionDuration(slides[next]) && hasClass(element, "slide")) {
       Timer.set(
         element,
         () => {
@@ -690,9 +679,7 @@ export default class Carousel extends BaseComponent {
           // the instance might get diposed mid-animation
           emulateTransitionEnd(
             slides[next],
-            () =>
-              this.slides && this.slides.length &&
-              carouselTransitionEndHandler(this),
+            () => this.slides && this.slides.length && carouselTransitionEndHandler(this),
           );
         },
         0,
@@ -712,7 +699,7 @@ export default class Carousel extends BaseComponent {
             this.cycle();
           }
 
-          dispatchEvent(element, carouselSlidEvent);
+          dispatchEvent(element, slidEvent);
         },
         0,
         dataBsSlide,
@@ -730,31 +717,29 @@ export default class Carousel extends BaseComponent {
     const { touch, pause, interval, keyboard } = options;
     const action = add ? addListener : removeListener;
 
+    // istanbul ignore if @preserve
+    if (!slides) return;
+
     if (pause && interval) {
       action(element, mouseenterEvent, carouselPauseHandler);
       action(element, mouseleaveEvent, carouselResumeHandler);
     }
 
     if (touch && slides.length > 2) {
-      action(
-        element,
-        pointerdownEvent,
-        carouselPointerDownHandler,
-        passiveHandler,
-      );
+      action(element, pointerdownEvent, carouselPointerDownHandler, passiveHandler);
       action(element, touchstartEvent, carouselDragHandler, { passive: false });
       action(element, dragstartEvent, carouselDragHandler, { passive: false });
     }
 
     // istanbul ignore else @preserve
-    if (controls.length) {
+    if (controls?.length) {
       controls.forEach((arrow) => {
         action(arrow, mouseclickEvent, carouselControlsHandler);
       });
     }
 
     // istanbul ignore else @preserve
-    if (indicators.length) {
+    if (indicators?.length) {
       indicators.forEach((indicator) => {
         action(indicator, mouseclickEvent, carouselIndicatorHandler);
       });
@@ -767,12 +752,14 @@ export default class Carousel extends BaseComponent {
 
   /** Remove `Carousel` component from target. */
   dispose() {
-    const { isAnimating } = this;
+    const { element, isAnimating } = this;
 
-    const clone = {
-      ...this,
-      isAnimating,
-    };
+    carouselInstances.delete(this);
+    clearTimers(element, carouselString, dataBsSlide, pausedClass);
+
+    // intentional prototype-less snapshot of own properties, required
+    // after `super.dispose()` deletes them (keeps `cycle`/`isPaused` off)
+    const clone = Object.assign({}, this, { isAnimating });
     this._toggleEventListeners();
     super.dispose();
 

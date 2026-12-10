@@ -1,0 +1,90 @@
+# bootstrap.native (BSN)
+
+> A faster, lighter, and more compact set of JavaScript components for
+> Bootstrap 5, written in TypeScript and free of major dependencies such as
+> jQuery or Popper. Each component is a standalone class published both as a
+> bundle (`bootstrap.native`) and as an individual subpath export
+> (`bootstrap.native/alert`, `bootstrap.native/button`, ...). The IIFE bundle
+> exposes the global `BSN`.
+
+Components: Alert, Button, Carousel, Collapse, Dropdown, Modal, Offcanvas,
+Popover, ScrollSpy, Tab, Toast, and Tooltip. Shared DOM utilities cover
+backdrops, tooltip positioning, scrollbar measurement, and data-API
+initialization. Public TypeScript types are exported from the package entry
+point.
+
+## Documentation
+
+- [README](README.md): installation and project links.
+- [Demo](https://thednp.github.io/bootstrap.native/): component guidelines and
+  examples.
+- [Wiki overview](wiki/README.md): documentation map for the library guides.
+- [Quick start](wiki/QUICKSTART.md): installation, CDN links, usage examples,
+  and dynamic content handling.
+- [Usage and behavior](wiki/USAGE.md): options, events, data API
+  initialization, sanitization, and module exports.
+- [Frameworks](wiki/FRAMEWORKS.md): usage with React, Vue, Angular, Svelte,
+  SSR meta-frameworks, and bundlers.
+- [Development](wiki/DEVELOPMENT.md): repository setup, Vite+ commands,
+  project structure, testing, and the release flow.
+- [FAQ](wiki/FAQ.md): common questions and migration notes.
+- [Browser support](wiki/BROWSER-SUPPORT.md): supported browsers and runtime
+  expectations.
+- [Agent guide](AGENTS.md): architecture, commands, conventions, testing, and
+  contribution boundaries.
+- [Changelog](CHANGELOG.md): release history using Keep a Changelog structure.
+- [License](LICENSE): MIT license.
+- [Package manifest](package.json): package exports, scripts, and development
+  dependencies.
+- [Vite+ guide](https://viteplus.dev/guide/): official documentation for the
+  development toolchain.
+
+## Source Map
+
+- [Public API](src/index.ts): component class exports plus `initCallback` and
+  `removeDataAPI`.
+- [Components](src/components/): one class per Bootstrap component, including
+  the shared `base-component.ts`.
+- [Interfaces](src/interface/): public option and settings types per
+  component.
+- [Strings](src/strings/): shared selectors, classes, and data attributes.
+- [Utilities](src/util/): DOM helpers for backdrops, tooltips, scrollbars, and
+  data-API init/removal.
+- [Tests](test/): Vitest browser-mode suites per component.
+- [Test fixtures](test/fixtures/): shared markup and interaction helpers.
+- [Demo site](docs/): sources for the GitHub Pages demo.
+- [Wiki](wiki/): user documentation — quick start, usage and behavior, FAQ,
+  browser support, and project about pages.
+
+## Development
+
+- [Vite+ configuration](vite.config.ts): dev server, checks, tests, staged
+  files, and library packaging.
+- [TypeScript configuration](tsconfig.json): strict compiler settings and the
+  `~` source alias.
+- [CI workflow](.github/workflows/ci.yml): automated validation and coverage
+  reporting.
+
+Use Vite+ from the repository root:
+
+```sh
+vp install
+vp check
+vp test
+vp pack
+```
+
+Run `vp check` and `vp test` after source or test changes. Run `vp pack` for
+changes affecting package entry points, declarations, exports, or the build.
+Tests import from `vite-plus/test`; Vitest is provided by Vite+, not installed
+as a direct dependency. Do not edit generated files in `dist/`, `coverage/`,
+or `node_modules/`.
+
+## Optional
+
+- [GitHub repository](https://github.com/thednp/bootstrap.native): issues,
+  releases, and project history.
+- [npm package](https://www.npmjs.com/package/bootstrap.native): published
+  package and installation details.
+- [jsDelivr](https://www.jsdelivr.com/package/npm/bootstrap.native): CDN
+  delivery.

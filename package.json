@@ -1,96 +1,122 @@
 {
   "name": "bootstrap.native",
-  "version": "5.1.10",
-  "author": "thednp",
-  "license": "MIT",
+  "version": "5.2.0",
   "description": "Bootstrap components build with Typescript",
+  "keywords": [
+    "bootstrap",
+    "native",
+    "twitter-bootstrap",
+    "typescript"
+  ],
   "homepage": "https://thednp.github.io/bootstrap.native/",
-  "type": "module",
-  "sideEffects": false,
-  "source": "./src/index.ts",
-  "types": "./dist/module/index.d.cts",
-  "exports": {
-    ".": "./dist/module/index.js",
-    "./alert": "./dist/alert.mjs",
-    "./button": "./dist/button.mjs",
-    "./carousel": "./dist/carousel.mjs",
-    "./collapse": "./dist/collapse.mjs",
-    "./dropdown": "./dist/dropdown.mjs",
-    "./modal": "./dist/modal.mjs",
-    "./offcanvas": "./dist/offcanvas.mjs",
-    "./popover": "./dist/popover.mjs",
-    "./scrollspy": "./dist/scrollspy.mjs",
-    "./tab": "./dist/tab.mjs",
-    "./toast": "./dist/toast.mjs",
-    "./tooltip": "./dist/tooltip.mjs",
-    "./package.json": "./package.json"
-  },
-  "scripts": {
-    "pre-test": "pnpm clean-coverage",
-    "dev": "vite --open ./docs/index-dev.html --port 8577",
-    "serve": "vite --open ./docs/index.html --port 8577",
-    "test": "pnpm pre-test && vitest --browser.headless",
-    "test-ui": "pnpm pre-test && vitest --browser --ui",
-    "clean-coverage": "rm -rf coverage .nyc_output",
-    "badges": "npx -p dependency-version-badge update-badge typescript vitest vite",
-    "build": "tsdown && pnpm copy-docs",
-    "build-vite": "vite build",
-    "build-components": "vite build --config vite.config.components.ts",
-    "copy-docs": "cp dist/bootstrap-native.min.js docs/assets/js/bootstrap-native.min.js && cp dist/bootstrap-native.min.js.map docs/assets/js/bootstrap-native.min.js.map",
-    "lint": "deno lint src",
-    "fix:ts": "deno lint src --fix",
-    "check:ts": "tsc --noEmit",
-    "prepublishOnly": "pnpm update --latest && pnpm lint && deno fmt src && pnpm build && pnpm copy-docs"
-  },
   "bugs": {
     "url": "https://github.com/thednp/bootstrap.native/issues"
   },
-  "files": [
-    "dist",
-    "README.md",
-    "package.json",
-    "LICENSE"
-  ],
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
-  },
+  "license": "MIT",
+  "author": "thednp",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/thednp/bootstrap.native.git"
   },
-  "keywords": [
-    "twitter-bootstrap",
-    "bootstrap",
-    "native",
-    "typescript"
+  "source": "./src/index.ts",
+  "files": [
+    "dist",
+    "wiki",
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "llms.txt",
+    "LICENSE"
   ],
+  "type": "module",
+  "sideEffects": [
+    "./dist/index.mjs"
+  ],
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./alert": {
+      "types": "./dist/components/alert/alert.d.mts",
+      "default": "./dist/components/alert/alert.mjs"
+    },
+    "./button": {
+      "types": "./dist/components/button/button.d.mts",
+      "default": "./dist/components/button/button.mjs"
+    },
+    "./carousel": {
+      "types": "./dist/components/carousel/carousel.d.mts",
+      "default": "./dist/components/carousel/carousel.mjs"
+    },
+    "./collapse": {
+      "types": "./dist/components/collapse/collapse.d.mts",
+      "default": "./dist/components/collapse/collapse.mjs"
+    },
+    "./dropdown": {
+      "types": "./dist/components/dropdown/dropdown.d.mts",
+      "default": "./dist/components/dropdown/dropdown.mjs"
+    },
+    "./modal": {
+      "types": "./dist/components/modal/modal.d.mts",
+      "default": "./dist/components/modal/modal.mjs"
+    },
+    "./offcanvas": {
+      "types": "./dist/components/offcanvas/offcanvas.d.mts",
+      "default": "./dist/components/offcanvas/offcanvas.mjs"
+    },
+    "./popover": {
+      "types": "./dist/components/popover/popover.d.mts",
+      "default": "./dist/components/popover/popover.mjs"
+    },
+    "./scrollspy": {
+      "types": "./dist/components/scrollspy/scrollspy.d.mts",
+      "default": "./dist/components/scrollspy/scrollspy.mjs"
+    },
+    "./tab": {
+      "types": "./dist/components/tab/tab.d.mts",
+      "default": "./dist/components/tab/tab.mjs"
+    },
+    "./toast": {
+      "types": "./dist/components/toast/toast.d.mts",
+      "default": "./dist/components/toast/toast.mjs"
+    },
+    "./tooltip": {
+      "types": "./dist/components/tooltip/tooltip.d.mts",
+      "default": "./dist/components/tooltip/tooltip.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "pre-test": "vpr clean-coverage",
+    "dev": "vp dev --open ./docs/index-dev.html --port 8277",
+    "serve": "vp dev --open ./docs/index.html --port 8277",
+    "test": "vpr pre-test && vp test --browser.headless",
+    "test-ui": "vpr pre-test && vp test --browser --ui",
+    "clean-coverage": "rm -rf coverage .nyc_output",
+    "build": "vp pack && vpr copy-docs",
+    "copy-docs": "cp dist/index.js docs/assets/js/index.js && cp dist/index.js.map docs/assets/js/index.js.map",
+    "prepublishOnly": "vpr build && vp test && vp check",
+    "prepare": "vp config"
+  },
   "dependencies": {
-    "@thednp/event-listener": "^2.0.15",
-    "@thednp/position-observer": "^1.1.3",
-    "@thednp/shorty": "^2.0.14"
+    "@thednp/event-listener": "^2.1.1",
+    "@thednp/position-observer": "^1.2.1",
+    "@thednp/shorty": "^2.1.2"
   },
   "devDependencies": {
-    "@types/node": "^25.5.0",
-    "@vitest/browser": "^4.1.2",
-    "@vitest/browser-playwright": "^4.1.2",
-    "@vitest/coverage-istanbul": "^4.1.2",
-    "@vitest/ui": "^4.1.2",
-    "playwright": "^1.58.2",
-    "tsdown": "^0.21.5",
-    "typescript": "^6.0.2",
-    "vite": "^8.0.3",
-    "vite-plugin-strip-comments": "^0.0.10",
-    "vitest": "^4.1.2"
-  },
-  "packageManager": "pnpm@10.33.0",
-  "engines": {
-    "node": ">=16",
-    "pnpm": ">=8.6.0"
-  },
-  "inlinedDependencies": {
-    "@thednp/event-listener": "2.0.15",
-    "@thednp/position-observer": "1.1.3",
-    "@thednp/shorty": "2.0.14"
+    "@types/node": "^26.6.11",
+    "@vitest/browser-playwright": "catalog:",
+    "@vitest/coverage-istanbul": "catalog:",
+    "@vitest/ui": "catalog:",
+    "playwright": "^1.65.2",
+    "typescript": "7.1.0-beta",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   }
 }

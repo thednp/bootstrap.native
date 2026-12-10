@@ -7,10 +7,7 @@ export interface TabOptions extends BaseOptions {
 
 export interface TabEvent extends OriginalEvent {
   readonly type:
-    | string
-    | "show.bs.tab"
-    | "shown.bs.tab"
-    | "hide.bs.tab"
-    | "hidden.bs.tab";
+    // | string
+    "show.bs.tab" | "shown.bs.tab" | "hide.bs.tab" | "hidden.bs.tab";
   // relatedTarget: EventTarget | null;
 }

@@ -6,8 +6,7 @@ import { getAttribute, hasClass } from "@thednp/shorty";
  * @returns whether the target is disabled
  */
 const isDisabled = (target: Element) => {
-  return hasClass(target, "disabled") ||
-    getAttribute(target, "disabled") === "true";
+  return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
 
 export default isDisabled;

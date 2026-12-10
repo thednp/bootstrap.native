@@ -7,7 +7,6 @@ import {
   emulateTransitionEnd,
   focusinEvent,
   focusoutEvent,
-  getDocument,
   getInstance,
   hasClass,
   mouseclickEvent,
@@ -15,7 +14,6 @@ import {
   MouseEvent,
   mouseleaveEvent,
   querySelector,
-  querySelectorAll,
   reflow,
   removeClass,
   Timer,
@@ -30,6 +28,8 @@ import dataBsToggle from "~/strings/dataBsToggle";
 import toastString from "~/strings/toastString";
 import toastComponent from "~/strings/toastComponent";
 import getTargetElement from "~/util/getTargetElement";
+import getTriggers from "~/util/getTriggers";
+import clearTimers from "~/util/clearTimers";
 import isDisabled from "~/util/isDisabled";
 import BaseComponent from "./base-component";
 import { ToastEvent, ToastOptions } from "~/interface/toast";
@@ -53,8 +53,7 @@ const toastDefaults = {
  * Static method which returns an existing `Toast` instance associated
  * to a target `Element`.
  */
-const getToastInstance = (element: Element) =>
-  getInstance<Toast>(element, toastComponent);
+const getToastInstance = (element: Element) => getInstance<Toast>(element, toastComponent);
 
 /**
  * A `Toast` initialization callback.
@@ -63,18 +62,22 @@ const toastInitCallback = (element: Element) => new Toast(element);
 
 // TOAST CUSTOM EVENTS
 // ===================
-const showToastEvent = createCustomEvent<Record<string, never>, ToastEvent>(
-  `show.bs.${toastString}`,
-);
-const shownToastEvent = createCustomEvent<Record<string, never>, ToastEvent>(
-  `shown.bs.${toastString}`,
-);
-const hideToastEvent = createCustomEvent<Record<string, never>, ToastEvent>(
-  `hide.bs.${toastString}`,
-);
-const hiddenToastEvent = createCustomEvent<Record<string, never>, ToastEvent>(
-  `hidden.bs.${toastString}`,
-);
+/** Returns a fresh `show.bs.toast` event, so `defaultPrevented`
+ * does not leak between dispatches. */
+const showToastEvent = () =>
+  createCustomEvent<Record<string, never>, ToastEvent>(`show.bs.${toastString}`);
+
+/** Returns a fresh `shown.bs.toast` event. */
+const shownToastEvent = () =>
+  createCustomEvent<Record<string, never>, ToastEvent>(`shown.bs.${toastString}`);
+
+/** Returns a fresh `hide.bs.toast` event. */
+const hideToastEvent = () =>
+  createCustomEvent<Record<string, never>, ToastEvent>(`hide.bs.${toastString}`);
+
+/** Returns a fresh `hidden.bs.toast` event. */
+const hiddenToastEvent = () =>
+  createCustomEvent<Record<string, never>, ToastEvent>(`hidden.bs.${toastString}`);
 
 // TOAST PRIVATE METHODS
 // =====================
@@ -88,7 +91,7 @@ const showToastComplete = (self: Toast) => {
   removeClass(element, showingClass);
   Timer.clear(element, showingClass);
 
-  dispatchEvent(element, shownToastEvent);
+  dispatchEvent(element, shownToastEvent());
   // istanbul ignore else @preserve
   if (options.autohide) {
     Timer.set(element, () => self.hide(), options.delay, toastString);
@@ -106,7 +109,7 @@ const hideToastComplete = (self: Toast) => {
   removeClass(element, showClass);
   addClass(element, hideClass); // B/C
   Timer.clear(element, toastString);
-  dispatchEvent(element, hiddenToastEvent);
+  dispatchEvent(element, hiddenToastEvent());
 };
 
 /**
@@ -185,10 +188,7 @@ const interactiveToastHandler = (e: MouseEvent<HTMLElement>) => {
   const { type, relatedTarget } = e;
 
   // istanbul ignore if @preserve: a solid filter is required
-  if (
-    !self || element === relatedTarget ||
-    element.contains(relatedTarget as Node)
-  ) return;
+  if (!self || element === relatedTarget || element.contains(relatedTarget as Node)) return;
 
   if ([mouseenterEvent, focusinEvent].includes(type)) {
     Timer.clear(element, toastString);
@@ -229,14 +229,7 @@ export default class Toast extends BaseComponent {
     this.dismiss = querySelector<HTMLElement>(toastDismissSelector, element);
 
     // toast can have multiple triggering elements
-    this.triggers = [
-      ...querySelectorAll<HTMLElement>(
-        toastToggleSelector,
-        getDocument(element),
-      ),
-    ].filter(
-      (btn) => getTargetElement(btn) === element,
-    );
+    this.triggers = getTriggers(element, toastToggleSelector);
 
     // add event listener
     this._toggleEventListeners(true);
@@ -269,8 +262,9 @@ export default class Toast extends BaseComponent {
     // istanbul ignore if @preserve
     if (!element || isShown) return;
 
-    dispatchEvent(element, showToastEvent);
-    if (!showToastEvent.defaultPrevented) showToast(this);
+    const showEvent = showToastEvent();
+    dispatchEvent(element, showEvent);
+    if (!showEvent.defaultPrevented) showToast(this);
   };
 
   /** Hides the toast. */
@@ -280,8 +274,9 @@ export default class Toast extends BaseComponent {
     // istanbul ignore if @preserve
     if (!element || !isShown) return;
 
-    dispatchEvent(element, hideToastEvent);
-    if (!hideToastEvent.defaultPrevented) hideToast(this);
+    const hideEvent = hideToastEvent();
+    dispatchEvent(element, hideEvent);
+    if (!hideEvent.defaultPrevented) hideToast(this);
   };
 
   /**
@@ -300,8 +295,8 @@ export default class Toast extends BaseComponent {
 
     // istanbul ignore else @preserve
     if (options.autohide) {
-      [focusinEvent, focusoutEvent, mouseenterEvent, mouseleaveEvent].forEach(
-        (e) => action(element, e, interactiveToastHandler),
+      [focusinEvent, focusoutEvent, mouseenterEvent, mouseleaveEvent].forEach((e) =>
+        action(element, e, interactiveToastHandler),
       );
     }
     // istanbul ignore else @preserve
@@ -316,7 +311,7 @@ export default class Toast extends BaseComponent {
   dispose() {
     const { element, isShown } = this;
     this._toggleEventListeners();
-    Timer.clear(element, toastString);
+    clearTimers(element, toastString, showingClass);
 
     if (isShown) removeClass(element, showClass);
 

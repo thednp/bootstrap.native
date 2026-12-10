@@ -1,19 +1,8 @@
-/*!
-* Bootstrap Native Scrollspy v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import { MouseEvent } from "@thednp/shorty";
 import PositionObserver from "@thednp/position-observer";
-
-//#region src/interface/baseComponent.d.ts
 interface BaseOptions {
   [key: string]: unknown;
 }
-//#endregion
-//#region src/components/base-component.d.ts
 /** Returns a new `BaseComponent` instance. */
 declare class BaseComponent {
   element: Element;
@@ -31,21 +20,26 @@ declare class BaseComponent {
   /** Removes component from target element. */
   dispose(): void;
 }
-//#endregion
-//#region src/interface/scrollspy.d.ts
 interface ScrollSpyOptions extends BaseOptions {
   offset: number;
   target: HTMLElement | string;
   threshold: number | number[];
   rootMargin: string;
 }
-//#endregion
-//#region src/components/scrollspy.d.ts
+/**
+ * Static method which returns an existing `ScrollSpy` instance associated
+ * to a target `Element`.
+ */
+declare const getScrollSpyInstance: (element: Element) => ScrollSpy | null;
+/**
+ * A `ScrollSpy` initialization callback.
+ */
+declare const scrollspyInitCallback: (element: Element) => ScrollSpy;
 /** Returns a new `ScrollSpy` instance. */
-declare class ScrollSpy extends BaseComponent {
+export default class ScrollSpy extends BaseComponent {
   static selector: string;
-  static init: (element: Element) => ScrollSpy;
-  static getInstance: (element: Element) => ScrollSpy | null;
+  static init: typeof scrollspyInitCallback;
+  static getInstance: typeof getScrollSpyInstance;
   element: HTMLElement;
   options: ScrollSpyOptions;
   target: HTMLElement;
@@ -53,6 +47,8 @@ declare class ScrollSpy extends BaseComponent {
   _itemsLength: number;
   _activeItem: HTMLElement | null;
   _observables: Map<HTMLElement, HTMLElement>;
+  _linksLength?: number;
+  _lastScrollTop?: number;
   _observer: PositionObserver;
   /**
    * @param target the target element
@@ -85,6 +81,5 @@ declare class ScrollSpy extends BaseComponent {
   /** Removes `ScrollSpy` from the target element. */
   dispose(): void;
 }
-//#endregion
-export { ScrollSpy as default };
+export {};
 //# sourceMappingURL=scrollspy.d.mts.map

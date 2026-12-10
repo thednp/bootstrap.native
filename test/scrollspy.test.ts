@@ -1,10 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from 'vitest/browser';
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import getMarkup from "./fixtures/getMarkup.ts";
 import ScrollSpy from "../src/components/scrollspy.ts";
 
 import "./assets/bootstrap.min.css";
-
 
 describe("ScrollSpy Class Tests", async () => {
   await page.viewport(800, 600);
@@ -35,14 +34,14 @@ describe("ScrollSpy Class Tests", async () => {
     const container = getMarkup("scrollspy");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-bs-spy="scroll"]'), 200);
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
 
     const element = container.querySelector<HTMLElement>('[data-bs-spy="scroll"]')!;
     const instance = ScrollSpy.init(element);
 
     expect(ScrollSpy.getInstance(element)).to.be.instanceOf(ScrollSpy);
     expect(instance.element).to.equal(element);
-    expect(instance._observables).to.be.instanceOf(Map).and.have.property('size').above(0);
+    expect(instance._observables).to.be.instanceOf(Map).and.have.property("size").above(0);
     // expect(instance.items).to.be.instanceOf(Array).and.have.length.above(0);
     // expect(instance.items[0].className).to.contain("active");
     await vi.waitFor(() => {
@@ -55,12 +54,43 @@ describe("ScrollSpy Class Tests", async () => {
     instance.dispose();
   });
 
+  it("Picks up dynamically added nav links on refresh", async () => {
+    const container = getMarkup("scrollspy");
+    wrapper.append(container);
+    await vi.waitFor(() => container.querySelector('[data-bs-spy="scroll"]'), 200);
+    await new Promise((res) => setTimeout(res, 250));
+
+    const element = container.querySelector<HTMLElement>('[data-bs-spy="scroll"]')!;
+    const instance = ScrollSpy.init(element);
+    const target = instance.target;
+    const initialSize = instance._observables.size;
+    expect(initialSize).to.be.above(0);
+
+    // add a link to an existing section, then refresh: the observer set
+    // must be rebuilt and re-observed
+    const firstSection = Array.from(instance._observables.keys())[0];
+    const link = document.createElement("a");
+    link.className = "nav-link";
+    link.setAttribute("href", `#${firstSection.id}`);
+    target.append(link);
+
+    instance.refresh();
+    // map is keyed by section element: size is unchanged, but the section
+    // must now point at the dynamically added link (proves the rebuild ran)
+    expect(instance._observables.size).to.equal(initialSize);
+    expect(instance._observables.get(firstSection)).to.equal(link);
+    instance.dispose();
+  });
+
   it("Init without a target", async () => {
     const doc = wrapper.ownerDocument!;
     const target = doc.createElement("div");
     target.setAttribute("data-bs-target", "#nonExistingTarget");
     wrapper.append(target);
-    const element = await vi.waitFor(() => wrapper.querySelector<HTMLElement>('[data-bs-target="#nonExistingTarget"]')!, 50);
+    const element = await vi.waitFor(
+      () => wrapper.querySelector<HTMLElement>('[data-bs-target="#nonExistingTarget"]')!,
+      50,
+    );
     if (!element) return;
 
     const instance = ScrollSpy.init(element);
@@ -68,7 +98,17 @@ describe("ScrollSpy Class Tests", async () => {
     await vi.waitFor(() => {
       expect(instance.target).to.be.undefined;
       expect(ScrollSpy.getInstance(element)).to.eq(instance);
-    }, 150)
+    }, 150);
+  });
+
+  it("Init with an invalid target selector does not throw", async () => {
+    const doc = wrapper.ownerDocument!;
+    const target = doc.createElement("div");
+    wrapper.append(target);
+
+    const instance = new ScrollSpy(target, { target: "#[" });
+    expect(instance.target).to.be.undefined;
+    expect(ScrollSpy.getInstance(target)).to.eq(instance);
   });
 
   it("Can activate targets", async () => {
@@ -79,12 +119,12 @@ describe("ScrollSpy Class Tests", async () => {
 
     const element = container.querySelector<HTMLElement>('[data-bs-spy="scroll"]')!;
 
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
     const instance = ScrollSpy.init(element);
 
-    await new Promise(res => setTimeout(res, 251));
-    instance.scrollTarget.scrollTo({ top: 2500, behavior: 'smooth' });
-    await new Promise(res => setTimeout(res, 251));
+    await new Promise((res) => setTimeout(res, 251));
+    instance.scrollTarget.scrollTo({ top: 2500, behavior: "smooth" });
+    await new Promise((res) => setTimeout(res, 251));
     await vi.waitFor(() => {
       expect(Array.from(instance._observables)[4][1].className).to.contain("active");
     }, 351);
@@ -95,16 +135,16 @@ describe("ScrollSpy Class Tests", async () => {
     const container = getMarkup("scrollspy");
     wrapper.append(container);
     await vi.waitFor(() => container.querySelector('[data-bs-spy="scroll"]'), 200);
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
 
     const element = container.querySelector<HTMLElement>('[data-bs-spy="scroll"]')!;
     const instance = ScrollSpy.init(element);
 
-    await new Promise(res => setTimeout(res, 150));
+    await new Promise((res) => setTimeout(res, 150));
     Array.from(instance._observables)[1][1].click();
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
     await vi.waitFor(() => {
-      expect(Array.from(instance._observables)[1][1].className).to.contain('active');
+      expect(Array.from(instance._observables)[1][1].className).to.contain("active");
     }, 550);
   });
 
@@ -117,7 +157,7 @@ describe("ScrollSpy Class Tests", async () => {
     const instance = ScrollSpy.init(element);
 
     instance.dispose();
-    await new Promise(res => setTimeout(res, 150));
+    await new Promise((res) => setTimeout(res, 150));
     await vi.waitFor(() => {
       expect(instance.element).to.be.undefined;
       expect(instance.scrollTarget).to.be.undefined;
@@ -128,10 +168,8 @@ describe("ScrollSpy Class Tests", async () => {
   it("Can work with full page contents", async () => {
     await page.viewport(780, 600);
     const containerSource = getMarkup("scrollspy");
-    const content = containerSource.querySelector(".col-md-8 .row")!.cloneNode(
-      true,
-    ) as Node;
-    const container = document.createElement('div');
+    const content = containerSource.querySelector(".col-md-8 .row")!.cloneNode(true) as Node;
+    const container = document.createElement("div");
     container.append(content);
     // const win = wrapper.ownerDocument.defaultView!;
     Object.assign(container.style, { padding: "5rem 0" });
@@ -142,38 +180,39 @@ describe("ScrollSpy Class Tests", async () => {
     Object.assign(disposableSpy.style, { height: "" });
     Object.assign(nav.style, { top: "0px" });
     nav.classList.add("position-sticky");
-    await vi.waitFor(() =>
-      container.querySelector<HTMLDivElement>(ScrollSpy.selector) !== null
-    , 250);
+    await vi.waitFor(
+      () => container.querySelector<HTMLDivElement>(ScrollSpy.selector) !== null,
+      250,
+    );
     const element = container.querySelector<HTMLDivElement>(ScrollSpy.selector)!;
 
     const instance = ScrollSpy.init(element);
-    await new Promise(res => setTimeout(res, 150));
+    await new Promise((res) => setTimeout(res, 150));
 
     // instance.scrollTarget.scrollTo({ top: 500, left: 0, behavior: 'instant' });
     // instance.scrollTarget.scrollTo({ top: 1500, left: 0, behavior: 'instant' });
-    instance.scrollTarget.scrollTo({ top: 5000, behavior: 'smooth' });
-    await new Promise(res => setTimeout(res, 251));
+    instance.scrollTarget.scrollTo({ top: 5000, behavior: "smooth" });
+    await new Promise((res) => setTimeout(res, 251));
 
     await vi.waitFor(() => {
-      expect(Array.from(instance._observables)[4][1].className).to.contain('active');
+      expect(Array.from(instance._observables)[4][1].className).to.contain("active");
     }, 351);
 
-    instance.scrollTarget.scrollTo({ top: 0, behavior: 'smooth' });
-    await new Promise(res => setTimeout(res, 250));
+    instance.scrollTarget.scrollTo({ top: 0, behavior: "smooth" });
+    await new Promise((res) => setTimeout(res, 250));
     await vi.waitFor(() => {
-      expect(Array.from(instance._observables)[4][1].className).to.not.contain('active');
-      expect(Array.from(instance._observables)[0][1].className).to.not.contain('active');
+      expect(Array.from(instance._observables)[4][1].className).to.not.contain("active");
+      expect(Array.from(instance._observables)[0][1].className).to.not.contain("active");
     }, 351);
 
     await page.viewport(400, 600);
     // win.dispatchEvent(new Event('resize'));
-    await new Promise(res => setTimeout(res, 250));
-    instance.scrollTarget.scrollTo({ top: 2500, behavior: 'smooth' });
-    await new Promise(res => setTimeout(res, 250));
+    await new Promise((res) => setTimeout(res, 250));
+    instance.scrollTarget.scrollTo({ top: 2500, behavior: "smooth" });
+    await new Promise((res) => setTimeout(res, 250));
     await vi.waitFor(() => {
-      expect(Array.from(instance._observables)[0][1].className).to.not.contain('active');
-      expect(Array.from(instance._observables)[4][1].className).to.contain('active');
+      expect(Array.from(instance._observables)[0][1].className).to.not.contain("active");
+      expect(Array.from(instance._observables)[4][1].className).to.contain("active");
       instance.dispose();
     }, 551);
 

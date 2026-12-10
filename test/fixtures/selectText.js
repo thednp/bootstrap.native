@@ -18,7 +18,7 @@ function getTextNodes(target) {
   /** @type {Node | undefined | null} */
   let node;
 
-  while (node = walk.nextNode()) {
+  while ((node = walk.nextNode())) {
     if (node.nodeType === 3) {
       nodes = [...nodes, node];
     }
@@ -32,10 +32,7 @@ function getTextNodes(target) {
  */
 export default function selectText(target) {
   const textNodes = getTextNodes(target);
-  const [startNode, endNode] = [
-    ...textNodes.slice(0, 1),
-    ...textNodes.slice(-1),
-  ];
+  const [startNode, endNode] = [...textNodes.slice(0, 1), ...textNodes.slice(-1)];
   const doc = target.ownerDocument;
   /** @type {globalThis | undefined} */
   const win = doc?.defaultView;

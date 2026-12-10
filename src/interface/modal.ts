@@ -7,9 +7,5 @@ export interface ModalOptions extends BaseOptions {
 }
 
 export interface ModalEvent extends OriginalEvent {
-  readonly type:
-    | "show.bs.modal"
-    | "shown.bs.modal"
-    | "hide.bs.modal"
-    | "hidden.bs.modal";
+  readonly type: "show.bs.modal" | "shown.bs.modal" | "hide.bs.modal" | "hidden.bs.modal";
 }

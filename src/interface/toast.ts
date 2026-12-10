@@ -9,9 +9,6 @@ export interface ToastOptions extends BaseOptions {
 
 export interface ToastEvent extends OriginalEvent {
   readonly type:
-    | string
-    | "show.bs.toast"
-    | "shown.bs.toast"
-    | "hide.bs.toast"
-    | "hidden.bs.toast";
+    // | string
+    "show.bs.toast" | "shown.bs.toast" | "hide.bs.toast" | "hidden.bs.toast";
 }

@@ -1,26 +1,17 @@
-/*!
-* Bootstrap Native Dropdown v5.1.10 (https://thednp.github.io/bootstrap.native/)
-* Copyright 2026 © thednp
-* Licensed under MIT (https://github.com/thednp/bootstrap.native/blob/master/LICENSE)
-*/
-"use strict";
-
 import { Data, ObjectAssign, ObjectKeys, addClass, ariaExpanded, closest, createCustomEvent, dispatchEvent, focus, focusEvent, getAttribute, getBoundingClientRect, getDocument, getDocumentElement, getElementStyle, getElementsByClassName, getInstance, hasAttribute, hasClass, isElement, isHTMLElement, isRTL, isString, keyArrowDown, keyArrowUp, keyEscape, keydownEvent, keyupEvent, mouseclickEvent, mousedownEvent, normalizeOptions, querySelector, removeClass, setAttribute, setElementStyle } from "@thednp/shorty";
 import { addListener, removeListener } from "@thednp/event-listener";
 import PositionObserver from "@thednp/position-observer";
-//#region src/strings/showClass.ts
+// src/strings/showClass.ts
 /**
 * Global namespace for most components `show` class.
 */
 const showClass = "show";
-//#endregion
-//#region src/strings/dataBsToggle.ts
+// src/strings/dataBsToggle.ts
 /**
 * Global namespace for most components `toggle` option.
 */
 const dataBsToggle = "data-bs-toggle";
-//#endregion
-//#region src/strings/dropdownClasses.ts
+// src/strings/dropdownClasses.ts
 /**
 * Global namespace for `Dropdown` types / classes.
 */
@@ -30,18 +21,15 @@ const dropdownMenuClasses = [
 	"dropstart",
 	"dropend"
 ];
-//#endregion
-//#region src/strings/dropdownComponent.ts
+// src/strings/dropdownComponent.ts
 /** @type {string} */
 const dropdownComponent = "Dropdown";
-//#endregion
-//#region src/strings/dropdownMenuClass.ts
+// src/strings/dropdownMenuClass.ts
 /**
 * Global namespace for `.dropdown-menu`.
 */
 const dropdownMenuClass = "dropdown-menu";
-//#endregion
-//#region src/util/isEmptyAnchor.ts
+// src/util/isEmptyAnchor.ts
 /**
 * Checks if an *event.target* or its parent has an `href="#"` value.
 * We need to prevent jumping around onclick, don't we?
@@ -53,8 +41,7 @@ const isEmptyAnchor = (element) => {
 	const parentAnchor = closest(element, "A");
 	return element.tagName === "A" && hasAttribute(element, "href") && getAttribute(element, "href")?.slice(-1) === "#" || parentAnchor && hasAttribute(parentAnchor, "href") && getAttribute(parentAnchor, "href")?.slice(-1) === "#";
 };
-//#endregion
-//#region src/util/isDisabled.ts
+// src/util/isDisabled.ts
 /**
 * Check if interactive element is disabled.
 * @param target either a `<button>` or an `<a>`
@@ -63,11 +50,9 @@ const isEmptyAnchor = (element) => {
 const isDisabled = (target) => {
 	return hasClass(target, "disabled") || getAttribute(target, "disabled") === "true";
 };
-//#endregion
-//#region src/version.ts
-const Version = "5.1.10";
-//#endregion
-//#region src/components/base-component.ts
+// src/version.ts
+const Version = "5.2.0";
+// src/components/base-component.ts
 /** Returns a new `BaseComponent` instance. */
 var BaseComponent = class {
 	/**
@@ -110,8 +95,7 @@ var BaseComponent = class {
 		});
 	}
 };
-//#endregion
-//#region src/components/dropdown.ts
+// src/components/dropdown.ts
 const [dropdownString, dropupString, dropstartString, dropendString] = dropdownMenuClasses;
 const dropdownSelector = `[${dataBsToggle}="${dropdownString}"]`;
 /**
@@ -131,11 +115,17 @@ const dropdownDefaults = {
 	offset: 5,
 	display: "dynamic"
 };
-const showDropdownEvent = createCustomEvent(`show.bs.${dropdownString}`);
-const shownDropdownEvent = createCustomEvent(`shown.bs.${dropdownString}`);
-const hideDropdownEvent = createCustomEvent(`hide.bs.${dropdownString}`);
-const hiddenDropdownEvent = createCustomEvent(`hidden.bs.${dropdownString}`);
-const updatedDropdownEvent = createCustomEvent(`updated.bs.${dropdownString}`);
+/** Returns a fresh `show.bs.dropdown` event, so `defaultPrevented`
+* does not leak between dispatches. */
+const showDropdownEvent = (props) => createCustomEvent(`show.bs.${dropdownString}`, props);
+/** Returns a fresh `shown.bs.dropdown` event. */
+const shownDropdownEvent = (props) => createCustomEvent(`shown.bs.${dropdownString}`, props);
+/** Returns a fresh `hide.bs.dropdown` event. */
+const hideDropdownEvent = (props) => createCustomEvent(`hide.bs.${dropdownString}`, props);
+/** Returns a fresh `hidden.bs.dropdown` event. */
+const hiddenDropdownEvent = (props) => createCustomEvent(`hidden.bs.${dropdownString}`, props);
+/** Returns a fresh `updated.bs.dropdown` event. */
+const updatedDropdownEvent = (props) => createCustomEvent(`updated.bs.${dropdownString}`, props);
 /**
 * Apply specific style or class names to a `.dropdown-menu` to automatically
 * accomodate the layout and the page scroll.
@@ -148,16 +138,12 @@ const styleDropdown = (self) => {
 	if (getElementStyle(menu, "position") === "static") return;
 	const RTL = isRTL(element);
 	const menuEnd = hasClass(menu, dropdownMenuEndClass);
-	[
-		"margin",
-		"top",
-		"bottom",
-		"left",
-		"right"
-	].forEach((p) => {
-		const style = {};
-		style[p] = "";
-		setElementStyle(menu, style);
+	setElementStyle(menu, {
+		margin: "",
+		top: "",
+		bottom: "",
+		left: "",
+		right: ""
 	});
 	let positionClass = dropdownMenuClasses.find((c) => hasClass(parentElement, c)) || dropdownString;
 	const dropdownMargin = {
@@ -269,7 +255,7 @@ const styleDropdown = (self) => {
 	if (verticalClass.includes(positionClass) && menuEnd) {
 		if (menuEnd) setElementStyle(menu, dropdownPosition[!RTL && leftExceed || RTL && rightExceed ? "menuStart" : "menuEnd"]);
 	}
-	dispatchEvent(parentElement, updatedDropdownEvent);
+	dispatchEvent(parentElement, updatedDropdownEvent({ relatedTarget: element }));
 };
 /**
 * Returns an `Array` of focusable items in the given dropdown-menu.
@@ -277,13 +263,19 @@ const styleDropdown = (self) => {
 * @param menu the target menu
 * @returns all children of the dropdown menu
 */
+/** Per-menu item cache, invalidated on each `show()`. */
+const menuItemsCache = /* @__PURE__ */ new WeakMap();
 const getMenuItems = (menu) => {
-	return Array.from(menu.children).map((c) => {
+	const cached = menuItemsCache.get(menu);
+	if (cached) return cached;
+	const items = Array.from(menu.children).map((c) => {
 		if (c && menuFocusTags.includes(c.tagName)) return c;
 		const { firstElementChild } = c;
 		if (firstElementChild && menuFocusTags.includes(firstElementChild.tagName)) return firstElementChild;
 		return null;
 	}).filter((c) => c);
+	menuItemsCache.set(menu, items);
+	return items;
 };
 /**
 * Toggles on/off the listeners for the events that close the dropdown
@@ -299,23 +291,21 @@ const toggleDropdownDismiss = (self) => {
 	action(doc, focusEvent, dropdownDismissHandler);
 	action(doc, keydownEvent, dropdownPreventScroll);
 	action(doc, keyupEvent, dropdownKeyHandler);
-	if (options.display === "dynamic") if (self.open) self._observer.observe(menu);
-	else self._observer.disconnect();
+	if (options.display === "dynamic") {
+		if (self.open) self._observer.observe(menu);
+		else self._observer.disconnect();
+	}
 };
+/** The currently open dropdown instance (tracked in `show()`/`hide()`). */
+let openDropdown;
 /**
-* Returns the currently open `.dropdown` element.
+* Returns the currently open dropdown's toggle element, if any.
+* Tracked on the instance instead of scanning the document per input event.
 *
-* @param element target
+* @param _element unused, kept for existing call sites
 * @returns the query result
 */
-const getCurrentOpenDropdown = (element) => {
-	const currentParent = [
-		...dropdownMenuClasses,
-		"btn-group",
-		"input-group"
-	].map((c) => getElementsByClassName(`${c} ${showClass}`, getDocument(element))).find((x) => x.length);
-	if (currentParent && currentParent.length) return [...currentParent[0].children].find((x) => dropdownMenuClasses.some((c) => c === getAttribute(x, dataBsToggle)));
-};
+const getCurrentOpenDropdown = (_element) => openDropdown?.element;
 /**
 * Handles the `click` event for the `Dropdown` instance.
 *
@@ -422,39 +412,34 @@ var Dropdown = class extends BaseComponent {
 		const currentElement = getCurrentOpenDropdown(element);
 		const currentInstance = currentElement && getDropdownInstance(currentElement);
 		if (currentInstance) currentInstance.hide();
-		[
-			showDropdownEvent,
-			shownDropdownEvent,
-			updatedDropdownEvent
-		].forEach((e) => {
-			e.relatedTarget = element;
-		});
-		dispatchEvent(parentElement, showDropdownEvent);
-		if (showDropdownEvent.defaultPrevented) return;
+		const showEvent = showDropdownEvent({ relatedTarget: element });
+		dispatchEvent(parentElement, showEvent);
+		if (showEvent.defaultPrevented) return;
 		addClass(menu, showClass);
 		addClass(parentElement, showClass);
 		setAttribute(element, ariaExpanded, "true");
 		styleDropdown(this);
 		this.open = !open;
+		openDropdown = this;
+		menuItemsCache.delete(menu);
 		focus(element);
 		toggleDropdownDismiss(this);
-		dispatchEvent(parentElement, shownDropdownEvent);
+		dispatchEvent(parentElement, shownDropdownEvent({ relatedTarget: element }));
 	}
 	/** Hides the dropdown menu from the user. */
 	hide() {
 		const { element, open, menu, parentElement } = this;
 		if (!open) return;
-		[hideDropdownEvent, hiddenDropdownEvent].forEach((e) => {
-			e.relatedTarget = element;
-		});
-		dispatchEvent(parentElement, hideDropdownEvent);
-		if (hideDropdownEvent.defaultPrevented) return;
+		const hideEvent = hideDropdownEvent({ relatedTarget: element });
+		dispatchEvent(parentElement, hideEvent);
+		if (hideEvent.defaultPrevented) return;
 		removeClass(menu, showClass);
 		removeClass(parentElement, showClass);
 		setAttribute(element, ariaExpanded, "false");
 		this.open = !open;
+		if (openDropdown === this) openDropdown = void 0;
 		toggleDropdownDismiss(this);
-		dispatchEvent(parentElement, hiddenDropdownEvent);
+		dispatchEvent(parentElement, hiddenDropdownEvent({ relatedTarget: element }));
 	}
 	/**
 	* Toggles on/off the `click` event listener of the `Dropdown`.
@@ -471,7 +456,6 @@ var Dropdown = class extends BaseComponent {
 		super.dispose();
 	}
 };
-//#endregion
 export { Dropdown as default };
 
 //# sourceMappingURL=dropdown.mjs.map
