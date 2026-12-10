@@ -35,6 +35,13 @@ jobs:
       - name: Test
         run: vp test
 
+      # setup-vp does not configure npm registry auth (setup-node used to);
+      # pnpm needs the token in .npmrc to publish
+      - name: Configure npm registry auth
+        run: echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" > .npmrc
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
       - name: Publish to npm
         run: vp pm publish --provenance --access public --no-git-checks # --access public for new/public packages
         env:
