@@ -509,7 +509,7 @@ var Carousel = class extends BaseComponent {
 			action(element, mouseleaveEvent, carouselResumeHandler);
 		}
 		if (touch && slides.length > 2) {
-			action(element, pointerdownEvent, carouselPointerDownHandler, passiveHandler);
+			action(element, pointerdownEvent, carouselPointerDownHandler);
 			action(element, touchstartEvent, carouselDragHandler, { passive: false });
 			action(element, dragstartEvent, carouselDragHandler, { passive: false });
 		}

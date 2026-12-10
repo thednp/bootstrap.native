@@ -726,7 +726,8 @@ export default class Carousel extends BaseComponent {
     }
 
     if (touch && slides.length > 2) {
-      action(element, pointerdownEvent, carouselPointerDownHandler, passiveHandler);
+      // not passive: the handler calls preventDefault() to stop text selection
+      action(element, pointerdownEvent, carouselPointerDownHandler);
       action(element, touchstartEvent, carouselDragHandler, { passive: false });
       action(element, dragstartEvent, carouselDragHandler, { passive: false });
     }
