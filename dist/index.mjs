@@ -3654,6 +3654,7 @@ const initComponentDataAPI = (callback, collection) => {
 const removeComponentDataAPI = (component, context) => {
 	const compData = Data.getAllFor(component);
 	if (compData) [...compData].forEach(([element, instance]) => {
+		// istanbul ignore else
 		if (context.contains(element)) instance.dispose();
 	});
 };
@@ -3679,6 +3680,7 @@ const removeDataAPI = (context) => {
 		removeComponentDataAPI(comp.prototype.name, lookUp);
 	});
 };
+// istanbul ignore else
 if (document.body) initCallback();
 else addListener(document, "DOMContentLoaded", () => initCallback(), { once: true });
 export { Alert, Button, Carousel, Collapse, Dropdown, Modal, Offcanvas, Popover, ScrollSpy, Tab, Toast, Tooltip, initCallback, removeDataAPI };

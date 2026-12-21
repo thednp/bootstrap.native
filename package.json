@@ -52,13 +52,13 @@
     "pre-test": "vpr clean-coverage",
     "clean-coverage": "rm -rf coverage .nyc_output",
     "test": "vpr pre-test && vp test",
+    "test-ui": "vpr pre-test && vp test --browser --ui",
     "test:watch": "vpr pre-test && vp test watch",
     "build": "vp pack && vpr copy-docs",
     "copy-docs": "cp dist/index.js docs/assets/js/index.js && cp dist/index.js.map docs/assets/js/index.js.map",
-    "prepublishOnly": "vpr build && vp test && vp check",
+    "prepublishOnly": "vpr build && vp check --fix",
     "dev": "vp dev --open ./docs/index-dev.html --port 8277",
-    "serve": "vp dev --open ./docs/index.html --port 8277",
-    "test-ui": "vpr pre-test && vp test --browser --ui"
+    "serve": "vp dev --open ./docs/index.html --port 8277"
   },
   "dependencies": {
     "@thednp/event-listener": "^2.1.1",

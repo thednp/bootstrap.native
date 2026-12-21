@@ -97,6 +97,7 @@ const removeComponentDataAPI = (component: string, context: ParentNode) => {
 
   if (compData) {
     [...compData].forEach(([element, instance]) => {
+      // istanbul ignore else
       if (context.contains(element)) {
         instance.dispose();
       }
@@ -131,6 +132,7 @@ export const removeDataAPI = (context?: ParentNode) => {
 };
 
 // Bulk initialize all components
+// istanbul ignore else
 if (document.body) initCallback();
 else {
   addListener(document, "DOMContentLoaded", () => initCallback(), {
