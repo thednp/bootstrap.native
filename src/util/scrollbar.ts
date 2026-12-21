@@ -8,10 +8,10 @@ import {
   setElementStyle,
 } from "@thednp/shorty";
 
-import fixedTopClass from "../strings/fixedTopClass";
-import fixedBottomClass from "../strings/fixedBottomClass";
-import stickyTopClass from "../strings/stickyTopClass";
-import positionStickyClass from "../strings/positionStickyClass";
+import fixedTopClass from "../strings/fixedTopClass.ts";
+import fixedBottomClass from "../strings/fixedBottomClass.ts";
+import stickyTopClass from "../strings/stickyTopClass.ts";
+import positionStickyClass from "../strings/positionStickyClass.ts";
 
 const fixedItemsSelector = [
   fixedTopClass,

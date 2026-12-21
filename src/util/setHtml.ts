@@ -1,6 +1,6 @@
 import { isArray, isFunction, isHTMLElement, isNode, isNodeList, isString } from "@thednp/shorty";
 
-import sanitizeHtml from "./sanitizeHtml";
+import sanitizeHtml from "./sanitizeHtml.ts";
 
 /**
  * Append an existing `Element` to Popover / Tooltip component or HTML

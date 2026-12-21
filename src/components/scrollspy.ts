@@ -26,7 +26,7 @@ import scrollspyString from "~/strings/scrollspyString";
 import scrollspyComponent from "~/strings/scrollspyComponent";
 import isDisabled from "~/util/isDisabled";
 import safeQuerySelector from "~/util/safeQuery";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import { ScrollSpyEvent, ScrollSpyOptions } from "~/interface/scrollspy";
 
 // SCROLLSPY PRIVATE GC

@@ -1,14 +1,9 @@
 {
-  // https://janessagarrow.com/blog/typescript-and-esbuild/
   "compilerOptions": {
     "lib": ["DOM", "ESNext", "DOM.Iterable"],
-    //  "types": ["@types/node", "vite", "vite/client", "@thednp/event-listener", "@thednp/shorty"],
-    "types": ["@thednp/event-listener", "@thednp/shorty"],
-    "rootDir": "./",
     "module": "ESNext",
     "target": "ESNext",
     "moduleResolution": "Bundler",
-    "allowImportingTsExtensions": true,
     "allowJs": true,
     "forceConsistentCasingInFileNames": true,
     "useDefineForClassFields": true,
@@ -23,14 +18,15 @@
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "removeComments": false,
+    "allowImportingTsExtensions": true,
     "allowSyntheticDefaultImports": true,
     "noEmit": true,
     "checkJs": true,
-    "skipLibCheck": true, // allows dts-bundle-generator to import from package.json
+    "skipLibCheck": true,
     "paths": {
       "~/*": ["./src/*"]
     }
   },
-  "include": ["src/*", "src/**/*", "test"],
+  "include": ["src/*", "src/**/*", "test/**/*"],
   "exclude": ["node_modules", "experiments", "coverage", "dist"]
 }

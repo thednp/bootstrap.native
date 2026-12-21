@@ -1,9 +1,9 @@
 import { closest, getAttribute, getDocument, querySelector } from "@thednp/shorty";
 
-import dataBsTarget from "../strings/dataBsTarget";
-import dataBsParent from "../strings/dataBsParent";
-import dataBsContainer from "../strings/dataBsContainer";
-import isEmptyAnchor from "./isEmptyAnchor";
+import dataBsTarget from "../strings/dataBsTarget.ts";
+import dataBsParent from "../strings/dataBsParent.ts";
+import dataBsContainer from "../strings/dataBsContainer.ts";
+import isEmptyAnchor from "./isEmptyAnchor.ts";
 
 /**
  * Resolves a selector-ish attribute value to an element, returning `null`

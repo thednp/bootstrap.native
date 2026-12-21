@@ -8,13 +8,13 @@ import {
   removeClass,
 } from "@thednp/shorty";
 
-import fadeClass from "../strings/fadeClass";
-import showClass from "../strings/showClass";
-import modalString from "../strings/modalString";
-import offcanvasString from "../strings/offcanvasString";
-import { resetScrollbar } from "./scrollbar";
-import createHTMLElement from "./createHTMLElement";
-import { appendPopup, removePopup } from "./popupContainer";
+import fadeClass from "../strings/fadeClass.ts";
+import showClass from "../strings/showClass.ts";
+import modalString from "../strings/modalString.ts";
+import offcanvasString from "../strings/offcanvasString.ts";
+import { resetScrollbar } from "./scrollbar.ts";
+import createHTMLElement from "./createHTMLElement.ts";
+import { appendPopup, removePopup } from "./popupContainer.ts";
 
 const backdropString = "backdrop";
 const modalBackdropClass = `${modalString}-${backdropString}`;

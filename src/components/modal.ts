@@ -57,7 +57,7 @@ import {
 import isVisible from "~/util/isVisible";
 import { hasPopup } from "~/util/popupContainer";
 import isDisabled from "~/util/isDisabled";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import { ModalEvent, ModalOptions } from "~/interface/modal";
 
 // MODAL PRIVATE GC

@@ -16,7 +16,7 @@ import activeClass from "~/strings/activeClass";
 import dataBsToggle from "~/strings/dataBsToggle";
 import buttonString from "~/strings/buttonString";
 import buttonComponent from "~/strings/buttonComponent";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import isDisabled from "~/util/isDisabled";
 
 // BUTTON PRIVATE GC

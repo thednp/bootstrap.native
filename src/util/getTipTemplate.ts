@@ -1,4 +1,4 @@
-import tooltipString from "../strings/tooltipString";
+import tooltipString from "../strings/tooltipString.ts";
 
 /**
  * Returns a template for Popover / Tooltip.

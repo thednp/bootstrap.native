@@ -1,6 +1,6 @@
 import { getDocument, querySelectorAll } from "@thednp/shorty";
 
-import getTargetElement from "./getTargetElement";
+import getTargetElement from "./getTargetElement.ts";
 
 /**
  * Returns all toggle triggers in the document that target the given element.

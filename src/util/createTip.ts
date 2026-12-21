@@ -7,15 +7,15 @@ import {
   setAttribute,
 } from "@thednp/shorty";
 
-import tooltipComponent from "../strings/tooltipComponent";
-import tooltipString from "../strings/tooltipString";
-import popoverString from "../strings/popoverString";
-import fadeClass from "../strings/fadeClass";
-import tipClassPositions from "./tipClassPositions";
-import setHtml from "./setHtml";
-import createHTMLElement from "./createHTMLElement";
-import Tooltip from "../components/tooltip";
-import Popover from "../components/popover";
+import tooltipComponent from "../strings/tooltipComponent.ts";
+import tooltipString from "../strings/tooltipString.ts";
+import popoverString from "../strings/popoverString.ts";
+import fadeClass from "../strings/fadeClass.ts";
+import tipClassPositions from "./tipClassPositions.ts";
+import setHtml from "./setHtml.ts";
+import createHTMLElement from "./createHTMLElement.ts";
+import Tooltip from "../components/tooltip.ts";
+import Popover from "../components/popover.ts";
 
 /**
  * Creates a new tooltip / popover.

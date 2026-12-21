@@ -13,9 +13,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.release.tag_name }}
+        uses: actions/checkout@v7
 
       # Sets up Vite+, the Node.js runtime, the package manager and the
       # dependency cache; `vp install` runs as part of the setup.
@@ -29,8 +27,11 @@ jobs:
       - name: Install Playwright Chromium
         run: vpx playwright install --with-deps chromium
 
-      - name: Format & Lint
+      - name: Check formatting, lint, and types
         run: vp check
+
+      - name: Build
+        run: vp pack
 
       - name: Test
         run: vp test

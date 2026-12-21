@@ -1,6 +1,6 @@
-import getTipTemplate from "./getTipTemplate";
-import tooltipString from "../strings/tooltipString";
-import { TooltipOptions } from "../interface/tooltip";
+import getTipTemplate from "./getTipTemplate.ts";
+import tooltipString from "../strings/tooltipString.ts";
+import { TooltipOptions } from "../interface/tooltip.ts";
 
 const tooltipDefaults: TooltipOptions = {
   template: getTipTemplate(tooltipString),

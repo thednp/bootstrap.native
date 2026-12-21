@@ -46,27 +46,33 @@ var BaseComponent = class {
 			if (isElement(target)) element = target;
 			else if (isString(target)) {
 				element = querySelector(target);
+				// istanbul ignore else @preserve
 				if (!element) throw Error(`"${target}" is not a valid selector.`);
 			} else throw Error(`your target is not an instance of HTMLElement.`);
 		} catch (e) {
 			throw Error(`${this.name} Error: ${e.message}`);
 		}
 		const prevInstance = Data.get(element, this.name);
+		/* istanbul ignore else @preserve */
 		if (prevInstance) prevInstance._toggleEventListeners();
 		this.element = element;
-		this.options = this.defaults && ObjectKeys(this.defaults).length ? normalizeOptions(element, this.defaults, config || {}, "bs") : {};
+		this.options = this.defaults && ObjectKeys(this.defaults).length ? normalizeOptions(element, this.defaults, config || {}, "bs") : /* istanbul ignore next @preserve */ {};
 		Data.set(element, this.name, this);
 	}
+	// istanbul ignore next @preserve
 	get version() {
 		return Version;
 	}
+	// istanbul ignore next @preserve
 	get name() {
 		return "BaseComponent";
 	}
+	// istanbul ignore next @preserve
 	get defaults() {
 		return {};
 	}
 	/** just to have something to extend from */
+	// istanbul ignore next @preserve coverage wise this isn't important
 	_toggleEventListeners = () => {};
 	/** Removes component from target element. */
 	dispose() {
@@ -127,7 +133,9 @@ var Alert = class extends BaseComponent {
 	*/
 	close = (e) => {
 		const { element, dismiss } = this;
+		// istanbul ignore if @preserve
 		if (!element || !hasClass(element, "show")) return;
+		// istanbul ignore if @preserve
 		if (e && dismiss && isDisabled(dismiss)) return;
 		const closeEvent = closeAlertEvent();
 		dispatchEvent(element, closeEvent);
@@ -144,6 +152,7 @@ var Alert = class extends BaseComponent {
 	_toggleEventListeners = (add) => {
 		const action = add ? addListener : removeListener;
 		const { dismiss, close } = this;
+		// istanbul ignore else @preserve
 		if (dismiss) action(dismiss, mouseclickEvent, close);
 	};
 	/**
@@ -211,6 +220,7 @@ var Button = class extends BaseComponent {
 	toggle = (e) => {
 		if (e) e.preventDefault();
 		const { element, isActive } = this;
+		// istanbul ignore if @preserve
 		if (isDisabled(element)) return;
 		toggleClass(element, activeClass, !isActive);
 		setAttribute(element, ariaPressed, isActive ? "false" : "true");
@@ -277,6 +287,7 @@ const resolveTarget = (element, att, doc) => {
 	const attValue = getAttribute(element, att);
 	if (!attValue || att === "href" && isEmptyAnchor(element)) return null;
 	try {
+		// istanbul ignore next @preserve
 		return att === "data-bs-parent" ? closest(element, attValue) : querySelector(attValue, doc);
 	} catch {
 		return null;
@@ -349,6 +360,7 @@ const carouselSlidEvent = (props) => createCustomEvent(`slid.bs.${carouselString
 */
 const carouselTransitionEndHandler = (self) => {
 	const { index, direction, element, slides, options } = self;
+	// istanbul ignore else @preserve
 	if (self.isAnimating) {
 		const activeItem = getActiveIndex(self);
 		const orientation = direction === "left" ? "next" : "prev";
@@ -374,6 +386,7 @@ const carouselTransitionEndHandler = (self) => {
 */
 function carouselPauseHandler() {
 	const self = getCarouselInstance(this);
+	// istanbul ignore else @preserve
 	if (self && !self.isPaused && !Timer.get(this, pausedClass)) addClass(this, pausedClass);
 }
 /**
@@ -382,6 +395,7 @@ function carouselPauseHandler() {
 */
 function carouselResumeHandler() {
 	const self = getCarouselInstance(this);
+	// istanbul ignore else @preserve
 	if (self && self.isPaused && !Timer.get(this, pausedClass)) self.cycle();
 }
 /**
@@ -393,9 +407,15 @@ function carouselIndicatorHandler(e) {
 	e.preventDefault();
 	const element = closest(this, carouselSelector) || getTargetElement(this);
 	const self = element && getCarouselInstance(element);
+	// istanbul ignore if @preserve
 	if (isDisabled(this)) return;
+	// istanbul ignore if @preserve
 	if (!self || self.isAnimating) return;
-	const newIndex = Number(getAttribute(this, dataBsSlideTo) || 0);
+	const newIndex = Number(
+		// istanbul ignore next @preserve
+		getAttribute(this, dataBsSlideTo) || 0
+	);
+	// istanbul ignore else @preserve
 	if (this && !hasClass(this, "active") && !Number.isNaN(newIndex)) self.to(newIndex);
 }
 /**
@@ -407,9 +427,12 @@ function carouselControlsHandler(e) {
 	e.preventDefault();
 	const element = closest(this, carouselSelector) || getTargetElement(this);
 	const self = element && getCarouselInstance(element);
+	// istanbul ignore if @preserve
 	if (isDisabled(this)) return;
+	// istanbul ignore if @preserve
 	if (!self || self.isAnimating) return;
 	const orientation = getAttribute(this, dataBsSlide);
+	// istanbul ignore else @preserve
 	if (orientation === "next") self.next();
 	else if (orientation === "prev") self.prev();
 }
@@ -420,10 +443,12 @@ function carouselControlsHandler(e) {
 */
 const carouselKeyHandler = ({ code, target }) => {
 	const self = [...carouselInstances].find((i) => i.element.isConnected && isElementInScrollRange(i.element) && getCarouselInstance(i.element) === i);
+	// istanbul ignore next @preserve
 	if (!self || self.isAnimating || formFieldRegex.test(target.nodeName)) return;
 	const { element } = self;
 	const RTL = isRTL(element);
 	const arrowKeyNext = !RTL ? keyArrowRight : keyArrowLeft;
+	// istanbul ignore else @preserve
 	if (code === (!RTL ? keyArrowLeft : keyArrowRight)) self.prev();
 	else if (code === arrowKeyNext) self.next();
 };
@@ -435,6 +460,7 @@ const carouselKeyHandler = ({ code, target }) => {
 function carouselDragHandler(e) {
 	const { target } = e;
 	const self = getCarouselInstance(this);
+	// istanbul ignore next @preserve
 	if (self && self.isTouch && !self.controls.includes(target) && !self.controls.includes(target?.parentElement) && (!self.indicator || !self.indicator.contains(target))) e.preventDefault();
 }
 /**
@@ -445,12 +471,15 @@ function carouselDragHandler(e) {
 function carouselPointerDownHandler(e) {
 	const { target } = e;
 	const self = getCarouselInstance(this);
+	// istanbul ignore else @preserve
 	if (!self || self.isAnimating || self.isTouch) return;
 	const { controls, indicator } = self;
+	// istanbul ignore else @preserve
 	if (![...controls, indicator].every((el) => el && (el === target || el.contains(target))) && this.contains(target)) {
 		e.preventDefault();
 		self.dragHadSelection = !!getDocument(this).getSelection()?.toString().length;
 		self.dragStartX = e.pageX;
+		// istanbul ignore else @preserve
 		self.isTouch = true;
 		toggleCarouselTouchHandlers(self, true);
 	}
@@ -462,6 +491,7 @@ function carouselPointerDownHandler(e) {
 */
 const carouselPointerMoveHandler = (e) => {
 	carouselInstances.forEach((i) => {
+		// istanbul ignore else @preserve
 		if (i.isTouch) i.dragCurrentX = e.pageX;
 	});
 };
@@ -474,6 +504,7 @@ const carouselPointerUpHandler = (e) => {
 	const { target } = e;
 	const doc = getDocument(target);
 	const self = [...carouselInstances].find((i) => i.isTouch);
+	// istanbul ignore if @preserve
 	if (!self) return;
 	const { element, index, dragStartX, dragCurrentX } = self;
 	const RTL = isRTL(element);
@@ -482,6 +513,7 @@ const carouselPointerUpHandler = (e) => {
 	toggleCarouselTouchHandlers(self);
 	if (element.contains(target) && Math.abs(dragStartX - self.dragEndX) > swipeThresholdPx && !self.dragHadSelection) {
 		doc.getSelection()?.removeAllRanges();
+		// istanbul ignore else @preserve
 		if (dragCurrentX < dragStartX) self.to(index + (RTL ? -1 : 1));
 		else if (dragCurrentX > dragStartX) self.to(index + (RTL ? 1 : -1));
 	}
@@ -498,6 +530,7 @@ const carouselPointerUpHandler = (e) => {
 const activateCarouselIndicator = (self, index) => {
 	const { indicators } = self;
 	[...indicators].forEach((x) => removeClass(x, activeClass));
+	// istanbul ignore else @preserve
 	if (self.indicators[index]) addClass(indicators[index], activeClass);
 };
 /**
@@ -554,15 +587,17 @@ var Carousel = class extends BaseComponent {
 		const doc = getDocument(element);
 		this.controls = [...querySelectorAll(`[${dataBsSlide}]`, element), ...querySelectorAll(`[${dataBsSlide}][${dataBsTarget}="#${element.id}"]`, doc)].filter((c, i, ar) => i === ar.indexOf(c));
 		this.indicator = querySelector(`.${carouselString}-indicators`, element);
-		this.indicators = [...this.indicator ? querySelectorAll(`[${dataBsSlideTo}]`, this.indicator) : [], ...querySelectorAll(`[${dataBsSlideTo}][${dataBsTarget}="#${element.id}"]`, doc)].filter((c, i, ar) => i === ar.indexOf(c));
+		this.indicators = [...this.indicator ? querySelectorAll(`[${dataBsSlideTo}]`, this.indicator) : /* istanbul ignore next @preserve */ [], ...querySelectorAll(`[${dataBsSlideTo}][${dataBsTarget}="#${element.id}"]`, doc)].filter((c, i, ar) => i === ar.indexOf(c));
 		const { options } = this;
 		this.options.interval = options.interval === true ? carouselDefaults.interval : options.interval;
+		// istanbul ignore next @preserve - impossible to test
 		if (transitionItem) this.index = [...slides].indexOf(transitionItem);
 		else if (activeIndex < 0) {
 			this.index = 0;
 			addClass(slides[0], activeClass);
 			if (this.indicators.length) activateCarouselIndicator(this, 0);
 		}
+		// istanbul ignore else @preserve
 		if (this.indicators.length) activateCarouselIndicator(this, this.index);
 		this._toggleEventListeners(true);
 		if (options.interval) this.cycle();
@@ -600,22 +635,26 @@ var Carousel = class extends BaseComponent {
 			removeClass(element, pausedClass);
 		}
 		Timer.set(element, () => {
+			// istanbul ignore else @preserve
 			if (this.element && !this.isPaused && !this.isTouch && isElementInScrollRange(element)) this.to(index + 1);
 		}, options.interval, carouselString);
 	}
 	/** Pause the automatic cycle. */
 	pause() {
 		const { element, options } = this;
+		// istanbul ignore else @preserve
 		if (this.isPaused || !options.interval) return;
 		addClass(element, pausedClass);
 		Timer.set(element, () => {}, 1, pausedClass);
 	}
 	/** Slide to the next item. */
 	next() {
+		// istanbul ignore else @preserve
 		if (!this.isAnimating) this.to(this.index + 1);
 	}
 	/** Slide to the previous item. */
 	prev() {
+		// istanbul ignore else @preserve
 		if (!this.isAnimating) this.to(this.index - 1);
 	}
 	/**
@@ -629,6 +668,7 @@ var Carousel = class extends BaseComponent {
 		const RTL = isRTL(element);
 		let next = idx;
 		if (this.isAnimating || activeItem === next || Timer.get(element, dataBsSlide)) return;
+		// istanbul ignore else @preserve
 		if (activeItem < next || activeItem === 0 && next === slides.length - 1) this.direction = RTL ? "right" : "left";
 		else if (activeItem > next || activeItem === slides.length - 1 && next === 0) this.direction = RTL ? "left" : "right";
 		const { direction } = this;
@@ -660,6 +700,7 @@ var Carousel = class extends BaseComponent {
 			removeClass(slides[activeItem], activeClass);
 			Timer.set(element, () => {
 				Timer.clear(element, dataBsSlide);
+				// istanbul ignore else @preserve
 				if (element && options.interval && !this.isPaused) this.cycle();
 				dispatchEvent(element, slidEvent);
 			}, 0, dataBsSlide);
@@ -674,6 +715,7 @@ var Carousel = class extends BaseComponent {
 		const { element, options, slides, controls, indicators } = this;
 		const { touch, pause, interval, keyboard } = options;
 		const action = add ? addListener : removeListener;
+		// istanbul ignore if @preserve
 		if (!slides) return;
 		if (pause && interval) {
 			action(element, mouseenterEvent, carouselPauseHandler);
@@ -684,9 +726,11 @@ var Carousel = class extends BaseComponent {
 			action(element, touchstartEvent, carouselDragHandler, { passive: false });
 			action(element, dragstartEvent, carouselDragHandler, { passive: false });
 		}
+		// istanbul ignore else @preserve
 		if (controls?.length) controls.forEach((arrow) => {
 			action(arrow, mouseclickEvent, carouselControlsHandler);
 		});
+		// istanbul ignore else @preserve
 		if (indicators?.length) indicators.forEach((indicator) => {
 			action(indicator, mouseclickEvent, carouselIndicatorHandler);
 		});
@@ -700,6 +744,7 @@ var Carousel = class extends BaseComponent {
 		const clone = Object.assign({}, this, { isAnimating });
 		this._toggleEventListeners();
 		super.dispose();
+		// istanbul ignore next @preserve - impossible to test in playwright
 		if (clone.isAnimating) emulateTransitionEnd(clone.slides[clone.index], () => {
 			carouselTransitionEndHandler(clone);
 		});
@@ -812,6 +857,7 @@ const collapseContent = (self) => {
 		setElementStyle(element, { height: "0px" });
 		emulateTransitionEnd(element, () => {
 			Timer.clear(element);
+			// istanbul ignore else @preserve
 			if (parent) Timer.clear(parent);
 			triggers.forEach((btn) => setAttribute(btn, ariaExpanded, "false"));
 			removeClass(element, collapsingClass);
@@ -831,7 +877,9 @@ const collapseClickHandler = (e) => {
 	const trigger = target && closest(target, collapseToggleSelector);
 	const element = trigger && getTargetElement(trigger);
 	const self = element && getCollapseInstance(element);
+	// istanbul ignore if @preserve
 	if (trigger && isDisabled(trigger)) return;
+	// istanbul ignore if @preserve
 	if (!self) return;
 	self.toggle();
 	if (trigger?.tagName === "A") e.preventDefault();
@@ -868,8 +916,10 @@ var Collapse = class extends BaseComponent {
 	/** Hides the collapse. */
 	hide() {
 		const { triggers, element } = this;
+		// istanbul ignore else @preserve
 		if (!Timer.get(element)) {
 			collapseContent(this);
+			// istanbul ignore else @preserve
 			if (triggers.length) triggers.forEach((btn) => addClass(btn, `${collapseString}d`));
 		}
 	}
@@ -890,6 +940,7 @@ var Collapse = class extends BaseComponent {
 				});
 			}
 			expandCollapse(this);
+			// istanbul ignore else @preserve
 			if (triggers.length) triggers.forEach((btn) => removeClass(btn, `${collapseString}d`));
 		}
 	}
@@ -906,6 +957,7 @@ var Collapse = class extends BaseComponent {
 	_toggleEventListeners = (add) => {
 		const action = add ? addListener : removeListener;
 		const { triggers } = this;
+		// istanbul ignore else @preserve
 		if (triggers.length) triggers.forEach((btn) => {
 			action(btn, mouseclickEvent, collapseClickHandler);
 		});
@@ -915,6 +967,7 @@ var Collapse = class extends BaseComponent {
 		const { element, parent } = this;
 		this._toggleEventListeners();
 		clearTimers(element);
+		// istanbul ignore else @preserve
 		if (parent) clearTimers(parent);
 		super.dispose();
 	}
@@ -977,6 +1030,7 @@ const updatedDropdownEvent = (props) => createCustomEvent(`updated.bs.${dropdown
 const styleDropdown = (self) => {
 	const { element, menu, parentElement, options } = self;
 	const { offset } = options;
+	// istanbul ignore if @preserve: this test requires a navbar
 	if (getElementStyle(menu, "position") === "static") return;
 	const RTL = isRTL(element);
 	const menuEnd = hasClass(menu, dropdownMenuEndClass);
@@ -987,6 +1041,7 @@ const styleDropdown = (self) => {
 		left: "",
 		right: ""
 	});
+	// istanbul ignore next @preserve - fallback position
 	let positionClass = dropdownMenuClasses.find((c) => hasClass(parentElement, c)) || dropdownString;
 	const dropdownMargin = {
 		dropdown: [
@@ -1079,14 +1134,17 @@ const styleDropdown = (self) => {
 			left: "auto",
 			right: "auto"
 		};
+		/* istanbul ignore else @preserve */
 		if (!leftExceed && rightExceed && !RTL) posAjust = {
 			left: "auto",
 			right: 0
 		};
+		/* istanbul ignore else @preserve */
 		if (leftExceed && !rightExceed && RTL) posAjust = {
 			left: 0,
 			right: "auto"
 		};
+		/* istanbul ignore else @preserve */
 		if (posAjust) ObjectAssign(dropdownPosition[positionClass], posAjust);
 	}
 	const margins = dropdownMargin[positionClass];
@@ -1095,6 +1153,7 @@ const styleDropdown = (self) => {
 		margin: `${margins.map((x) => x ? `${x}px` : x).join(" ")}`
 	});
 	if (verticalClass.includes(positionClass) && menuEnd) {
+		// istanbul ignore else @preserve
 		if (menuEnd) setElementStyle(menu, dropdownPosition[!RTL && leftExceed || RTL && rightExceed ? "menuStart" : "menuEnd"]);
 	}
 	dispatchEvent(parentElement, updatedDropdownEvent({ relatedTarget: element }));
@@ -1109,6 +1168,7 @@ const styleDropdown = (self) => {
 const menuItemsCache = /* @__PURE__ */ new WeakMap();
 const getMenuItems = (menu) => {
 	const cached = menuItemsCache.get(menu);
+	// istanbul ignore else @preserve
 	if (cached) return cached;
 	const items = Array.from(menu.children).map((c) => {
 		if (c && menuFocusTags.includes(c.tagName)) return c;
@@ -1133,6 +1193,7 @@ const toggleDropdownDismiss = (self) => {
 	action(doc, focusEvent, dropdownDismissHandler);
 	action(doc, keydownEvent, dropdownPreventScroll);
 	action(doc, keyupEvent, dropdownKeyHandler);
+	// istanbul ignore else @preserve
 	if (options.display === "dynamic") {
 		if (self.open) self._observer.observe(menu);
 		else self._observer.disconnect();
@@ -1155,13 +1216,16 @@ const getCurrentOpenDropdown = (_element) => openDropdown?.element;
 */
 const dropdownDismissHandler = (e) => {
 	const { target, type } = e;
+	// istanbul ignore if @preserve
 	if (!isHTMLElement(target)) return;
 	const element = getCurrentOpenDropdown(target);
 	const self = element && getDropdownInstance(element);
+	// istanbul ignore if @preserve
 	if (!self) return;
 	const { parentElement, menu } = self;
 	const isForm = parentElement && parentElement.contains(target) && (target.tagName === "form" || closest(target, "form") !== null);
 	if ([mouseclickEvent, mousedownEvent].includes(type) && isEmptyAnchor(target)) e.preventDefault();
+	// istanbul ignore else @preserve
 	if (!isForm && type !== focusEvent && target !== element && target !== menu) self.hide();
 };
 /**
@@ -1171,10 +1235,13 @@ const dropdownDismissHandler = (e) => {
 */
 function dropdownClickHandler(e) {
 	const self = getDropdownInstance(this);
+	// istanbul ignore if @preserve
 	if (isDisabled(this)) return;
+	// istanbul ignore if @preserve
 	if (!self) return;
 	e.stopPropagation();
 	self.toggle();
+	// istanbul ignore else @preserve
 	if (isEmptyAnchor(this)) e.preventDefault();
 }
 /**
@@ -1183,6 +1250,7 @@ function dropdownClickHandler(e) {
 * @param e event object
 */
 const dropdownPreventScroll = (e) => {
+	// istanbul ignore else @preserve
 	if ([keyArrowDown, keyArrowUp].includes(e.code)) e.preventDefault();
 };
 /**
@@ -1193,17 +1261,21 @@ const dropdownPreventScroll = (e) => {
 function dropdownKeyHandler(e) {
 	const { code } = e;
 	const element = getCurrentOpenDropdown(this);
+	/* istanbul ignore if @preserve */
 	if (!element) return;
 	const self = getDropdownInstance(element);
 	const { activeElement } = getDocument(element);
+	// istanbul ignore if @preserve
 	if (!self || !activeElement) return;
 	const { menu, open } = self;
 	const menuItems = getMenuItems(menu);
 	if (menuItems && menuItems.length && [keyArrowDown, keyArrowUp].includes(code)) {
 		let idx = menuItems.indexOf(activeElement);
+		// istanbul ignore else @preserve
 		if (activeElement === element) idx = 0;
 		else if (code === keyArrowUp) idx = idx > 1 ? idx - 1 : 0;
 		else if (code === keyArrowDown) idx = idx < menuItems.length - 1 ? idx + 1 : idx;
+		// istanbul ignore else @preserve
 		if (menuItems[idx]) focus(menuItems[idx]);
 	}
 	if (keyEscape === code && open) {
@@ -1224,6 +1296,7 @@ var Dropdown = class extends BaseComponent {
 		super(target, config);
 		const { parentElement } = this.element;
 		const [menu] = getElementsByClassName(dropdownMenuClass, parentElement);
+		// istanbul ignore if @preserve
 		if (!menu) return;
 		this.parentElement = parentElement;
 		this.menu = menu;
@@ -1250,12 +1323,14 @@ var Dropdown = class extends BaseComponent {
 	/** Shows the dropdown menu to the user. */
 	show() {
 		const { element, open, menu, parentElement } = this;
+		// istanbul ignore if @preserve
 		if (open) return;
 		const currentElement = getCurrentOpenDropdown(element);
 		const currentInstance = currentElement && getDropdownInstance(currentElement);
 		if (currentInstance) currentInstance.hide();
 		const showEvent = showDropdownEvent({ relatedTarget: element });
 		dispatchEvent(parentElement, showEvent);
+		// istanbul ignore if @preserve
 		if (showEvent.defaultPrevented) return;
 		addClass(menu, showClass);
 		addClass(parentElement, showClass);
@@ -1271,14 +1346,17 @@ var Dropdown = class extends BaseComponent {
 	/** Hides the dropdown menu from the user. */
 	hide() {
 		const { element, open, menu, parentElement } = this;
+		// istanbul ignore if @preserve
 		if (!open) return;
 		const hideEvent = hideDropdownEvent({ relatedTarget: element });
 		dispatchEvent(parentElement, hideEvent);
+		// istanbul ignore if @preserve
 		if (hideEvent.defaultPrevented) return;
 		removeClass(menu, showClass);
 		removeClass(parentElement, showClass);
 		setAttribute(element, ariaExpanded, "false");
 		this.open = !open;
+		// istanbul ignore else @preserve
 		if (openDropdown === this) openDropdown = void 0;
 		toggleDropdownDismiss(this);
 		dispatchEvent(parentElement, hiddenDropdownEvent({ relatedTarget: element }));
@@ -1350,6 +1428,7 @@ const resetScrollbar = (element) => {
 		overflow: ""
 	});
 	const fixedItems = getFixedItems(bd);
+	// istanbul ignore else @preserve
 	if (fixedItems.length) fixedItems.forEach((fixed) => {
 		setElementStyle(fixed, {
 			paddingRight: "",
@@ -1380,23 +1459,28 @@ const measureScrollbar = (element) => {
 const setScrollbar = (element, overflow, scrollbarWidth) => {
 	const bd = getDocumentBody(element);
 	const bodyPad = parseInt(getElementStyle(bd, "paddingRight"), 10);
+	// istanbul ignore next @preserve
 	const sbWidth = getElementStyle(bd, "overflow") === "hidden" && bodyPad ? 0 : scrollbarWidth ?? measureScrollbar(element);
 	const fixedItems = getFixedItems(bd);
+	// istanbul ignore if @preserve
 	if (!overflow) return;
 	setElementStyle(bd, {
 		overflow: "hidden",
 		paddingRight: `${bodyPad + sbWidth}px`
 	});
+	// istanbul ignore if @preserve
 	if (!fixedItems.length) return;
 	fixedItems.map((fixed) => {
 		const isSticky = stickyClasses.some((c) => hasClass(fixed, c));
 		return {
 			fixed,
 			pad: parseInt(getElementStyle(fixed, "paddingRight"), 10) + sbWidth,
+			// istanbul ignore else @preserve
 			margin: isSticky ? parseInt(getElementStyle(fixed, "marginRight"), 10) - sbWidth : null
 		};
 	}).forEach(({ fixed, pad, margin }) => {
 		fixed.style.paddingRight = `${pad}px`;
+		// istanbul ignore else @preserve
 		if (margin !== null) fixed.style.marginRight = `${margin}px`;
 	});
 };
@@ -1421,6 +1505,7 @@ const appendPopup = (target, customContainer) => {
 	const containerIsBody = isNode(customContainer) && customContainer.nodeName === "BODY";
 	const lookup = isNode(customContainer) && !containerIsBody ? customContainer : popupContainer;
 	const BODY = containerIsBody ? customContainer : getDocumentBody(target);
+	// istanbul ignore else @preserve
 	if (isNode(target)) {
 		if (lookup === popupContainer) BODY.append(popupContainer);
 		lookup.append(target);
@@ -1429,6 +1514,7 @@ const appendPopup = (target, customContainer) => {
 const removePopup = (target, customContainer) => {
 	const containerIsBody = isNode(customContainer) && customContainer.nodeName === "BODY";
 	const lookup = isNode(customContainer) && !containerIsBody ? customContainer : popupContainer;
+	// istanbul ignore else @preserve
 	if (isNode(target)) {
 		target.remove();
 		if (lookup === popupContainer && !popupContainer.children.length) popupContainer.remove();
@@ -1554,8 +1640,11 @@ const setModalScrollbar = (self) => {
 	const { clientHeight, scrollHeight } = getDocumentElement(element);
 	const { clientHeight: modalHeight, scrollHeight: modalScrollHeight } = element;
 	const modalOverflow = modalHeight !== modalScrollHeight;
+	// istanbul ignore next @preserve: impossible to test?
 	if (!modalOverflow && scrollbarWidth) {
-		const padStyle = { [!isRTL(element) ? "paddingRight" : "paddingLeft"]: `${scrollbarWidth}px` };
+		const padStyle = { [!isRTL(element) ? "paddingRight" : 
+		// istanbul ignore next @preserve
+		"paddingLeft"]: `${scrollbarWidth}px` };
 		setElementStyle(element, padStyle);
 	}
 	setScrollbar(element, modalOverflow || clientHeight !== scrollHeight, scrollbarWidth);
@@ -1588,6 +1677,7 @@ const afterModalHide = (self) => {
 	});
 	toggleModalDismiss(self);
 	const focusElement = showRelatedTargets$1.get(self) || triggers.find(isVisible_default);
+	// istanbul ignore else @preserve
 	if (focusElement) focus(focusElement);
 	dispatchEvent(element, hiddenModalEvent({ relatedTarget: relatedTarget || void 0 }));
 	toggleFocusTrap(element);
@@ -1613,6 +1703,7 @@ const beforeModalShow = (self) => {
 	const { element, hasFade } = self;
 	setElementStyle(element, { display: "block" });
 	setModalScrollbar(self);
+	// istanbul ignore else @preserve
 	if (!getCurrentOpen(element)) setElementStyle(getDocumentBody(element), { overflow: "hidden" });
 	addClass(element, showClass);
 	removeAttribute(element, ariaHidden);
@@ -1640,8 +1731,11 @@ const beforeModalHide = (self) => {
 function modalClickHandler(e) {
 	const element = getTargetElement(this);
 	const self = element && getModalInstance(element);
+	// istanbul ignore if @preserve
 	if (isDisabled(this)) return;
+	// istanbul ignore if @preserve
 	if (!self) return;
+	// istanbul ignore else @preserve
 	if (this.tagName === "A") e.preventDefault();
 	self.relatedTarget = this;
 	self.toggle();
@@ -1655,8 +1749,10 @@ function modalClickHandler(e) {
 const modalKeyHandler = ({ code, target }) => {
 	const element = querySelector(modalActiveSelector, getDocument(target));
 	const self = element && getModalInstance(element);
+	// istanbul ignore if @preserve
 	if (!self) return;
 	const { options } = self;
+	// istanbul ignore else @preserve
 	if (options.keyboard && code === keyEscape && hasClass(element, "show")) {
 		self.relatedTarget = null;
 		self.hide();
@@ -1670,6 +1766,7 @@ const modalKeyHandler = ({ code, target }) => {
 const modalDismissHandler = (e) => {
 	const { currentTarget } = e;
 	const self = currentTarget && getModalInstance(currentTarget);
+	// istanbul ignore if @preserve
 	if (!self || !currentTarget || Timer.get(currentTarget)) return;
 	const { options, isStatic, modalDialog } = self;
 	const { backdrop } = options;
@@ -1677,6 +1774,7 @@ const modalDismissHandler = (e) => {
 	const selectedText = getDocument(currentTarget)?.getSelection()?.toString().length;
 	const targetInsideDialog = modalDialog.contains(target);
 	const dismiss = target && closest(target, modalDismissSelector);
+	// istanbul ignore else @preserve
 	if (isStatic && !targetInsideDialog) Timer.set(currentTarget, () => {
 		addClass(currentTarget, modalStaticClass);
 		emulateTransitionEnd(modalDialog, () => staticTransitionEnd(self));
@@ -1711,6 +1809,7 @@ var Modal = class extends BaseComponent {
 		super(target, config);
 		const { element } = this;
 		const modalDialog = querySelector(`.${modalString}-dialog`, element);
+		// istanbul ignore if @preserve
 		if (!modalDialog) return;
 		this.modalDialog = modalDialog;
 		this.triggers = getTriggers(element, modalToggleSelector);
@@ -1742,14 +1841,19 @@ var Modal = class extends BaseComponent {
 		const { element, options, hasFade, relatedTarget } = this;
 		const { backdrop } = options;
 		let overlayDelay = 0;
+		// istanbul ignore if @preserve
 		if (hasClass(element, "show")) return;
 		const showEvent = showModalEvent({ relatedTarget: relatedTarget || void 0 });
 		showRelatedTargets$1.set(this, relatedTarget || void 0);
 		dispatchEvent(element, showEvent);
+		// istanbul ignore else @preserve
 		if (showEvent.defaultPrevented) return;
 		const currentOpen = getCurrentOpen(element);
+		// istanbul ignore else @preserve
 		if (currentOpen && currentOpen !== element) {
+			// istanbul ignore next @preserve
 			const that = getModalInstance(currentOpen) || getInstance(currentOpen, "Offcanvas");
+			// istanbul ignore else @preserve
 			if (that) that.hide();
 		}
 		if (backdrop) {
@@ -1760,6 +1864,7 @@ var Modal = class extends BaseComponent {
 			Timer.set(element, () => beforeModalShow(this), overlayDelay, modalShowKey);
 		} else {
 			beforeModalShow(this);
+			// istanbul ignore else @preserve
 			if (currentOpen && hasClass(overlay, "show")) hideOverlay();
 		}
 	}
@@ -1767,9 +1872,11 @@ var Modal = class extends BaseComponent {
 	hide() {
 		const { element, hasFade, relatedTarget } = this;
 		Timer.clear(element, modalShowKey);
+		// istanbul ignore if @preserve
 		if (!hasClass(element, "show")) return;
 		const hideEvent = hideModalEvent({ relatedTarget: relatedTarget || void 0 });
 		dispatchEvent(element, hideEvent);
+		// istanbul ignore if @preserve
 		if (hideEvent.defaultPrevented) return;
 		removeClass(element, showClass);
 		setAttribute(element, ariaHidden, "true");
@@ -1781,6 +1888,7 @@ var Modal = class extends BaseComponent {
 	* Updates the modal layout.
 	*/
 	update = () => {
+		// istanbul ignore else @preserve
 		if (hasClass(this.element, "show")) setModalScrollbar(this);
 	};
 	/**
@@ -1791,8 +1899,10 @@ var Modal = class extends BaseComponent {
 	_toggleEventListeners = (add) => {
 		const action = add ? addListener : removeListener;
 		const { triggers } = this;
+		// istanbul ignore if @preserve
 		if (!triggers?.length) return;
 		triggers.forEach((btn) => {
+			// istanbul ignore else @preserve
 			action(btn, mouseclickEvent, modalClickHandler);
 		});
 	};
@@ -1873,6 +1983,7 @@ const toggleOffCanvasDismiss = (self, add) => {
 */
 const beforeOffcanvasShow = (self) => {
 	const { element, options } = self;
+	// istanbul ignore else @preserve
 	if (!options.scroll) {
 		setOffCanvasScrollbar(self);
 		setElementStyle(getDocumentBody(element), { overflow: "hidden" });
@@ -1902,10 +2013,13 @@ const beforeOffcanvasHide = (self) => {
 function offcanvasTriggerHandler(e) {
 	const element = getTargetElement(this);
 	const self = element && getOffcanvasInstance(element);
+	// istanbul ignore if @preserve
 	if (isDisabled(this)) return;
+	// istanbul ignore if @preserve
 	if (!self) return;
 	self.relatedTarget = this;
 	self.toggle();
+	// istanbul ignore else @preserve
 	if (this.tagName === "A") e.preventDefault();
 }
 /**
@@ -1916,20 +2030,24 @@ function offcanvasTriggerHandler(e) {
 const offcanvasDismissHandler = (e) => {
 	const { target } = e;
 	const element = querySelector(offcanvasActiveSelector, getDocument(target));
+	// istanbul ignore else @preserve
 	if (!element) return;
 	const offCanvasDismiss = querySelector(offcanvasDismissSelector, element);
 	const self = getOffcanvasInstance(element);
+	// istanbul ignore if @preserve
 	if (!self) return;
 	const { options } = self;
 	const { backdrop } = options;
 	const trigger = closest(target, offcanvasToggleSelector);
 	const selection = getDocument(element).getSelection();
+	// istanbul ignore if @preserve - a filter is required here
 	if (overlay.contains(target) && backdrop === "static") return;
 	const isOwnTarget = offCanvasDismiss?.contains(target) || false;
 	if (!(selection && selection.toString().length) && (!element.contains(target) && backdrop && !trigger || isOwnTarget)) {
 		self.relatedTarget = offCanvasDismiss && isOwnTarget ? offCanvasDismiss : void 0;
 		self.hide();
 	}
+	// istanbul ignore next @preserve - we don't usually use Anchor for dismissers
 	if (trigger && trigger.tagName === "A") e.preventDefault();
 };
 /**
@@ -1941,7 +2059,9 @@ const offcanvasDismissHandler = (e) => {
 const offcanvasKeyDismissHandler = ({ code, target }) => {
 	const element = querySelector(offcanvasActiveSelector, getDocument(target));
 	const self = element && getOffcanvasInstance(element);
+	// istanbul ignore if @preserve
 	if (!self) return;
+	// istanbul ignore else @preserve
 	if (self.options.keyboard && code === keyEscape) {
 		self.relatedTarget = void 0;
 		self.hide();
@@ -1975,6 +2095,7 @@ const hideOffcanvasComplete = (self) => {
 	removeAttribute(element, "role");
 	setElementStyle(element, { visibility: "" });
 	const visibleTrigger = showRelatedTargets.get(self) || triggers.find(isVisible_default);
+	// istanbul ignore else @preserve
 	if (visibleTrigger) focus(visibleTrigger);
 	removeOverlay(element);
 	dispatchEvent(element, hiddenOffcanvasEvent({ relatedTarget: self.relatedTarget }));
@@ -2019,14 +2140,18 @@ var Offcanvas = class extends BaseComponent {
 	show() {
 		const { element, options, relatedTarget } = this;
 		let overlayDelay = 0;
+		// istanbul ignore else @preserve
 		if (hasClass(element, "show")) return;
 		const showEvent = showOffcanvasEvent({ relatedTarget: relatedTarget || void 0 });
 		showRelatedTargets.set(this, relatedTarget || void 0);
 		dispatchEvent(element, showEvent);
+		// istanbul ignore else @preserve
 		if (showEvent.defaultPrevented) return;
 		const currentOpen = getCurrentOpen(element);
 		if (currentOpen && currentOpen !== element) {
+			// istanbul ignore next @preserve
 			const that = getOffcanvasInstance(currentOpen) || getInstance(currentOpen, "Modal");
+			// istanbul ignore else @preserve
 			if (that) that.hide();
 		}
 		if (options.backdrop) {
@@ -2037,6 +2162,7 @@ var Offcanvas = class extends BaseComponent {
 			Timer.set(element, () => beforeOffcanvasShow(this), overlayDelay, offcanvasShowKey);
 		} else {
 			beforeOffcanvasShow(this);
+			// istanbul ignore next @preserve - this test was done on Modal
 			if (currentOpen && hasClass(overlay, "show")) hideOverlay();
 		}
 	}
@@ -2044,9 +2170,11 @@ var Offcanvas = class extends BaseComponent {
 	hide() {
 		const { element, relatedTarget } = this;
 		Timer.clear(element, offcanvasShowKey);
+		// istanbul ignore else @preserve
 		if (!hasClass(element, "show")) return;
 		const hideEvent = hideOffcanvasEvent({ relatedTarget: relatedTarget || void 0 });
 		dispatchEvent(element, hideEvent);
+		// istanbul ignore else @preserve
 		if (hideEvent.defaultPrevented) return;
 		addClass(element, offcanvasTogglingClass);
 		removeClass(element, showClass);
@@ -2125,6 +2253,7 @@ const lastApplied = /* @__PURE__ */ new WeakMap();
 const styleTip = (self) => {
 	requestAnimationFrame(() => {
 		const { element, tooltip, container, offsetParent, options, arrow } = self;
+		// istanbul ignore if @preserve
 		if (!tooltip) return;
 		const RTL = isRTL(element);
 		const { x: scrollLeft, y: scrollTop } = getNodeScroll(offsetParent);
@@ -2149,6 +2278,7 @@ const styleTip = (self) => {
 		const { clientWidth: parentCWidth, offsetWidth: parentOWidth } = container;
 		const fixedParent = getElementStyle(container, "position") === "fixed";
 		const scrollbarWidth = fixedParent ? Math.abs(parentCWidth - parentOWidth) : Math.abs(htmlcw - htmlow);
+		/* istanbul ignore next @preserve */
 		const leftBoundry = RTL && fixedParent ? scrollbarWidth : 0;
 		const rightBoundry = htmlcw - (!RTL ? scrollbarWidth : 0) - 1;
 		const { width: elemWidth, height: elemHeight, left: elemRectLeft, right: elemRectRight, top: elemRectTop } = self._observer.getEntry(element)?.boundingClientRect || getBoundingClientRect(element, true);
@@ -2175,8 +2305,12 @@ const styleTip = (self) => {
 		placement = placement === "top" && topExceed ? "bottom" : placement;
 		placement = placement === "bottom" && bottomExceed ? "top" : placement;
 		placement = placement === "left" && leftExceed ? "right" : placement;
-		placement = placement === "right" && rightExceed ? "left" : placement;
+		placement = placement === "right" && rightExceed ? "left" : 
+		// istanbul ignore next @preserve
+		placement;
+		// istanbul ignore else @preserve
 		if (!tooltip.className.includes(placement)) tooltip.className = tooltip.className.replace(tipClassesRegex, tipClassPositions[placement]);
+		// istanbul ignore else @preserve
 		if (horizontals.includes(placement)) {
 			if (placement === "left") leftPosition = elemOffsetLeft - tipWidth - arrowWidth;
 			else leftPosition = elemOffsetLeft + elemWidth + arrowWidth;
@@ -2217,6 +2351,7 @@ const styleTip = (self) => {
 			left: leftPosition === "auto" ? leftPosition : `${leftPosition}px`,
 			right: rightPosition !== "" ? `${rightPosition}px` : ""
 		});
+		// istanbul ignore else @preserve
 		if (isHTMLElement(arrow)) {
 			if (arrowTop !== "") arrow.style.top = `${arrowTop}px`;
 			if (arrowLeft !== "") arrow.style.left = `${arrowLeft}px`;
@@ -2288,6 +2423,7 @@ const dangerousUrl = /^\s*(javascript|vbscript|data\s*:\s*text\/html)/i;
 const sanitizeHtml = (root) => {
 	root.querySelectorAll("*").forEach((node) => {
 		const tag = node.nodeName.toLowerCase();
+		// istanbul ignore if @preserve - dangerous element removal
 		if (dangerousTags.has(tag)) {
 			node.remove();
 			return;
@@ -2295,6 +2431,7 @@ const sanitizeHtml = (root) => {
 		Array.from(node.attributes).forEach((attr) => {
 			const name = attr.name.toLowerCase();
 			const executableUrl = urlAttributes.has(name) && dangerousUrl.test(attr.value);
+			// istanbul ignore if @preserve - event handler / executable URL removal
 			if (name.startsWith("on") || executableUrl) node.removeAttribute(attr.name);
 		});
 	});
@@ -2309,6 +2446,7 @@ const sanitizeHtml = (root) => {
 * @param sanitizeFn a function to sanitize string content
 */
 const setHtml = (element, content, sanitizeFn) => {
+	// istanbul ignore else @preserve
 	if (isString(content) && content.length) {
 		let dirty = content.trim();
 		const tempDocument = new DOMParser().parseFromString(isFunction(sanitizeFn) ? sanitizeFn(dirty) : dirty, "text/html");
@@ -2343,6 +2481,7 @@ const createTip = (self) => {
 		setHtml(htmlMarkup, template, sanitizeFn);
 		tooltipTemplate = htmlMarkup.firstChild;
 	}
+	/* istanbul ignore if @preserve */
 	if (!isHTMLElement(tooltipTemplate)) return;
 	self.tooltip = tooltipTemplate.cloneNode(true);
 	const { tooltip } = self;
@@ -2374,6 +2513,7 @@ const createTip = (self) => {
 				titleParts = [...titleParts, tempBtn.firstChild];
 			}
 		} else {
+			// istanbul ignore else @preserve
 			if (tooltipHeader) tooltipHeader.remove();
 			if (isHTMLElement(btnClose)) contentParts = [...contentParts, btnClose.cloneNode(true)];
 			else {
@@ -2383,16 +2523,24 @@ const createTip = (self) => {
 			}
 		}
 	}
+	// istanbul ignore else @preserve
 	if (!isTooltip) {
+		// istanbul ignore else @preserve
 		if (title && tooltipHeader) setHtml(tooltipHeader, titleParts, sanitizeFn);
+		// istanbul ignore else @preserve
 		if (content && tooltipBody) setHtml(tooltipBody, contentParts, sanitizeFn);
+		// istanbul ignore next @preserve
 		self.btn = querySelector(".btn-close", tooltip) || void 0;
 	} else if (title && tooltipBody) setHtml(tooltipBody, title, sanitizeFn);
 	addClass(tooltip, "position-absolute");
 	addClass(arrow, "position-absolute");
+	// istanbul ignore else @preserve
 	if (!hasClass(tooltip, tipString)) addClass(tooltip, tipString);
+	// istanbul ignore else @preserve
 	if (animation && !hasClass(tooltip, "fade")) addClass(tooltip, fadeClass);
+	// istanbul ignore else @preserve
 	if (customClass && !hasClass(tooltip, customClass)) addClass(tooltip, customClass);
+	// istanbul ignore else @preserve
 	if (!hasClass(tooltip, placementClass)) addClass(tooltip, placementClass);
 };
 // src/util/getElementContainer.ts
@@ -2411,11 +2559,13 @@ const getElementContainer = (element) => {
 	let { parentNode } = element;
 	while (parentNode && !majorBlockTags.includes(parentNode.nodeName)) {
 		parentNode = getParentNode(parentNode);
+		// istanbul ignore else @preserve
 		if (!(isShadowRoot(parentNode) || isTableElement(parentNode))) containers.push(parentNode);
 	}
 	const positions = containers.map((c) => getElementStyle(c, "position"));
 	const suffixStatic = Array.from({ length: containers.length + 1 }, () => true);
 	for (let i = containers.length - 1; i >= 0; i -= 1) suffixStatic[i] = suffixStatic[i + 1] && positions[i] === "static";
+	// istanbul ignore next @preserve
 	return containers.find((c, i) => (positions[i] !== "relative" || c.offsetHeight !== c.scrollHeight) && suffixStatic[i + 1]) || getDocument(element).body;
 };
 // src/components/tooltip.ts
@@ -2462,7 +2612,9 @@ const disposeTooltipComplete = (self, callback) => {
 	self._toggleEventListeners();
 	toggleTooltipOpenHandlers(self);
 	removeTooltip(self);
+	// istanbul ignore else @preserve
 	if (hasAttribute(element, "data-original-title") && self.name === "Tooltip") toggleTooltipTitle(self);
+	// istanbul ignore else @preserve
 	if (callback) callback();
 };
 /**
@@ -2526,7 +2678,12 @@ const toggleTooltipOpenHandlers = (self, add) => {
 const toggleTooltipTitle = (self, content) => {
 	const titleAtt = [dataOriginalTitle, titleAttr];
 	const { element } = self;
-	setAttribute(element, titleAtt[content ? 0 : 1], content || getAttribute(element, titleAtt[0]) || "");
+	setAttribute(
+		element,
+		titleAtt[content ? 0 : 1],
+		// istanbul ignore next @preserve
+		content || getAttribute(element, titleAtt[0]) || ""
+	);
 	removeAttribute(element, titleAtt[content ? 1 : 0]);
 };
 /** Creates a new `Tooltip` instance. */
@@ -2548,7 +2705,9 @@ var Tooltip = class extends BaseComponent {
 		/** Set unique ID for `aria-describedby`. */
 		this.id = `${tipString}-${getUID(element, tipString)}`;
 		const { options } = this;
+		// istanbul ignore else @preserve
 		if (!options.title && isTooltip || !isTooltip && !options.content) return;
+		// istanbul ignore else @preserve
 		if (hasAttribute(element, titleAttr) && isTooltip && typeof options.title === "string") toggleTooltipTitle(this, options.title);
 		const container = getElementContainer(element);
 		const offsetParent = [
@@ -2559,6 +2718,7 @@ var Tooltip = class extends BaseComponent {
 		this.container = container;
 		this.offsetParent = offsetParent;
 		createTip(this);
+		/* istanbul ignore if @preserve */
 		if (!this.tooltip) return;
 		this._observer = new PositionObserver(() => this.update());
 		this._toggleEventListeners(true);
@@ -2576,6 +2736,7 @@ var Tooltip = class extends BaseComponent {
 		return tooltipDefaults;
 	}
 	/** Handles the focus event on iOS. */
+	// istanbul ignore next @preserve - impossible to test without Apple device
 	handleFocus = () => focus(this.element);
 	/** Shows the tooltip. */
 	handleShow = () => this.show();
@@ -2587,12 +2748,15 @@ var Tooltip = class extends BaseComponent {
 		if (tooltip && !outTimer && !hasTip(this)) Timer.set(element, () => {
 			const showTooltipEvent = createCustomEvent(`show.bs.${toLowerCase(this.name)}`);
 			dispatchEvent(element, showTooltipEvent);
+			// istanbul ignore else @preserve
 			if (!showTooltipEvent.defaultPrevented) {
 				appendPopup(tooltip, container);
 				setAttribute(element, ariaDescribedBy, `#${id}`);
 				this.update();
 				toggleTooltipOpenHandlers(this, true);
+				// istanbul ignore else @preserve
 				if (!hasClass(tooltip, "show")) addClass(tooltip, showClass);
+				// istanbul ignore else @preserve
 				if (animation) emulateTransitionEnd(tooltip, () => tooltipShownAction(this));
 				else tooltipShownAction(this);
 			}
@@ -2604,13 +2768,16 @@ var Tooltip = class extends BaseComponent {
 		const { options, tooltip, element } = this;
 		const { animation, delay } = options;
 		Timer.clear(element, "in");
+		// istanbul ignore else @preserve
 		if (tooltip && hasTip(this)) Timer.set(element, () => {
 			const hideTooltipEvent = createCustomEvent(`hide.bs.${toLowerCase(this.name)}`);
 			dispatchEvent(element, hideTooltipEvent);
+			// istanbul ignore else @preserve
 			if (!hideTooltipEvent.defaultPrevented) {
 				this.update();
 				removeClass(tooltip, showClass);
 				toggleTooltipOpenHandlers(this);
+				// istanbul ignore else @preserve
 				if (animation) emulateTransitionEnd(tooltip, () => tooltipHiddenAction(this));
 				else tooltipHiddenAction(this);
 			}
@@ -2629,6 +2796,7 @@ var Tooltip = class extends BaseComponent {
 	/** Enables the tooltip. */
 	enable() {
 		const { enabled } = this;
+		// istanbul ignore else @preserve
 		if (!enabled) {
 			this._toggleEventListeners(true);
 			this.enabled = !enabled;
@@ -2637,6 +2805,7 @@ var Tooltip = class extends BaseComponent {
 	/** Disables the tooltip. */
 	disable() {
 		const { tooltip, enabled } = this;
+		// istanbul ignore else @preserve
 		if (enabled) {
 			if (tooltip && hasTip(this)) this.hide();
 			this._toggleEventListeners();
@@ -2656,6 +2825,7 @@ var Tooltip = class extends BaseComponent {
 	*/
 	handleTouch = ({ target }) => {
 		const { tooltip, element } = this;
+		// istanbul ignore if @preserve
 		if (tooltip && tooltip.contains(target) || target === element || target && element.contains(target)) {} else this.hide();
 	};
 	/**
@@ -2668,12 +2838,15 @@ var Tooltip = class extends BaseComponent {
 		const { element, options, btn } = this;
 		const { trigger } = options;
 		const dismissible = this.name !== "Tooltip" && options.dismissible ? true : false;
+		// istanbul ignore else @preserve
 		if (!trigger.includes("manual")) {
 			this.enabled = !!add;
 			trigger.split(" ").forEach((tr) => {
+				// istanbul ignore else @preserve
 				if (tr === mousehoverEvent) {
 					action(element, mousedownEvent, this.handleShow);
 					action(element, mouseenterEvent, this.handleShow);
+					// istanbul ignore else @preserve
 					if (!dismissible) {
 						action(element, mouseleaveEvent, this.handleHide);
 						action(getDocument(element), touchstartEvent, this.handleTouch, passiveHandler);
@@ -2681,9 +2854,12 @@ var Tooltip = class extends BaseComponent {
 				} else if (tr === mouseclickEvent) action(element, tr, !dismissible ? this.toggle : this.handleShow);
 				else if (tr === focusEvent) {
 					action(element, focusinEvent, this.handleShow);
+					// istanbul ignore else @preserve
 					if (!dismissible) action(element, focusoutEvent, this.handleHide);
+					// istanbul ignore else @preserve
 					if (isApple()) action(element, mouseclickEvent, this.handleFocus);
 				}
+				// istanbul ignore else @preserve
 				if (dismissible && btn) action(btn, mouseclickEvent, this.handleHide);
 			});
 		}
@@ -2748,6 +2924,7 @@ var Popover = class extends Tooltip {
 	show = () => {
 		super.show();
 		const { options, btn } = this;
+		// istanbul ignore else @preserve
 		if (options.dismissible && btn) setTimeout(() => focus(btn), 17);
 	};
 };
@@ -2785,6 +2962,7 @@ const updateSpyTargets = (self) => {
 	const { target, _itemsLength, _observables } = self;
 	const links = getElementsByTagName("A", target);
 	const doc = getDocument(target);
+	// istanbul ignore else @preserve
 	if (!links.length || self._linksLength === links.length && _itemsLength === _observables.size) return;
 	self._linksLength = links.length;
 	_observables.clear();
@@ -2794,6 +2972,7 @@ const updateSpyTargets = (self) => {
 		if (targetItem && !isDisabled(link)) self._observables.set(targetItem, link);
 	});
 	self._itemsLength = self._observables.size;
+	// istanbul ignore else @preserve
 	if (self._observer) {
 		self._observer.disconnect();
 		self._observables.forEach((_, targetItem) => self._observer.observe(targetItem));
@@ -2817,6 +2996,7 @@ const clear = (target) => {
 */
 const activate = (self, item) => {
 	const { target, element } = self;
+	// istanbul ignore else @preserve
 	clear(target);
 	self._activeItem = item;
 	addClass(item, activeClass);
@@ -2829,6 +3009,7 @@ const activate = (self, item) => {
 			"list-group"
 		].some((c) => hasClass(parentItem, c))) {
 			const parentLink = parentItem.previousElementSibling;
+			// istanbul ignore else @preserve
 			if (parentLink && !hasClass(parentLink, "active")) addClass(parentLink, activeClass);
 		}
 	}
@@ -2874,9 +3055,11 @@ var ScrollSpy = class extends BaseComponent {
 	/** Updates all items. */
 	refresh = () => {
 		const { target, scrollTarget } = this;
+		// istanbul ignore if @preserve
 		if (!target || target.offsetHeight === 0) return;
 		updateSpyTargets(this);
 		const { _itemsLength, _observables, _activeItem } = this;
+		// istanbul ignore if @preserve
 		if (!_itemsLength) return;
 		const entries = Array.from(_observables.entries());
 		const { scrollTop, scrollHeight, clientHeight } = scrollTarget;
@@ -2884,9 +3067,11 @@ var ScrollSpy = class extends BaseComponent {
 		this._lastScrollTop = scrollTop;
 		if (scrollTop >= scrollHeight - clientHeight) {
 			const newActiveItem = entries[_itemsLength - 1]?.[1];
+			// istanbul ignore else @preserve
 			if (_activeItem !== newActiveItem) activate(this, newActiveItem);
 			return;
 		}
+		/* istanbul ignore next @preserve */
 		const firstOffset = entries[0]?.[0] ? getOffset(this, entries[0][0]) : null;
 		if (firstOffset !== null && scrollTop < firstOffset && firstOffset > 0) {
 			this._activeItem = null;
@@ -2897,7 +3082,8 @@ var ScrollSpy = class extends BaseComponent {
 			const [targetItem, item] = entries[i];
 			const offsetTop = getOffset(this, targetItem);
 			const nextTarget = entries[i + 1]?.[0];
-			const nextOffsetTop = nextTarget ? getOffset(this, nextTarget) : null;
+			const nextOffsetTop = nextTarget ? getOffset(this, nextTarget) : /* istanbul ignore next @preserve */ null;
+			// istanbul ignore else @preserve
 			if (_activeItem !== item && scrollTop >= offsetTop && (nextOffsetTop === null || scrollTop < nextOffsetTop)) {
 				activate(this, item);
 				break;
@@ -2913,6 +3099,7 @@ var ScrollSpy = class extends BaseComponent {
 		const item = closest(e.target, scrollSpyAnchorSelector);
 		const hash = item && getAttribute(item, "href")?.slice(1);
 		const targetItem = hash && getElementById(hash, this.target);
+		// istanbul ignore else @preserve
 		if (targetItem) {
 			this.scrollTarget.scrollTo({
 				top: targetItem.offsetTop,
@@ -2930,6 +3117,7 @@ var ScrollSpy = class extends BaseComponent {
 	_toggleEventListeners = (add) => {
 		const { target, _observables, _observer, _scrollTo } = this;
 		const action = add ? addListener : removeListener;
+		// istanbul ignore if @preserve
 		if (!target) return;
 		action(target, mouseclickEvent, _scrollTo);
 		if (add) _observables?.forEach((_, targetItem) => _observer.observe(targetItem));
@@ -2971,10 +3159,12 @@ const tabPrivate = /* @__PURE__ */ new WeakMap();
 */
 const triggerTabEnd = (self) => {
 	const { tabContent, nav } = self;
+	// istanbul ignore else @preserve
 	if (tabContent && hasClass(tabContent, "collapsing")) {
 		tabContent.style.height = "";
 		removeClass(tabContent, collapsingClass);
 	}
+	// istanbul ignore else @preserve
 	if (nav) Timer.clear(nav);
 };
 /**
@@ -2984,12 +3174,18 @@ const triggerTabEnd = (self) => {
 */
 const triggerTabShow = (self) => {
 	const { element, tabContent, content: nextContent, nav } = self;
-	const { tab } = isHTMLElement(nav) && tabPrivate.get(nav) || { tab: null };
+	const { tab } = isHTMLElement(nav) && tabPrivate.get(nav) || 
+	// istanbul ignore next @preserve
+	{ tab: null };
+	// istanbul ignore else @preserve
 	if (tabContent && nextContent && hasClass(nextContent, "fade")) {
-		const { currentHeight, nextHeight } = tabPrivate.get(element) || {
+		const { currentHeight, nextHeight } = tabPrivate.get(element) || 
+		// istanbul ignore next @preserve
+		{
 			currentHeight: 0,
 			nextHeight: 0
 		};
+		// istanbul ignore else @preserve: vitest won't validate this branch
 		if (currentHeight !== nextHeight) setTimeout(() => {
 			tabContent.style.height = `${nextHeight}px`;
 			reflow(tabContent);
@@ -3006,22 +3202,31 @@ const triggerTabShow = (self) => {
 */
 const triggerTabHide = (self) => {
 	const { element, content: nextContent, tabContent, nav } = self;
-	const { tab, content } = nav && tabPrivate.get(nav) || {
+	const { tab, content } = nav && tabPrivate.get(nav) || 
+	// istanbul ignore next @preserve
+	{
 		tab: null,
 		content: null
 	};
 	let currentHeight = 0;
+	// istanbul ignore else @preserve
 	if (tabContent && nextContent && hasClass(nextContent, "fade")) {
 		[content, nextContent].forEach((c) => {
+			// istanbul ignore else @preserve
 			if (c) addClass(c, "overflow-hidden");
 		});
+		// istanbul ignore next @preserve
 		currentHeight = content ? content.scrollHeight : 0;
 	}
 	const showEvent = showTabEvent({ relatedTarget: tab });
 	dispatchEvent(element, showEvent);
+	// istanbul ignore if @preserve
 	if (showEvent.defaultPrevented) return;
+	// istanbul ignore else @preserve
 	if (nextContent) addClass(nextContent, activeClass);
+	// istanbul ignore else @preserve
 	if (content) removeClass(content, activeClass);
+	// istanbul ignore else @preserve
 	if (tabContent && nextContent && hasClass(nextContent, "fade")) {
 		const nextHeight = nextContent.scrollHeight;
 		tabPrivate.set(element, {
@@ -3034,6 +3239,7 @@ const triggerTabHide = (self) => {
 		tabContent.style.height = `${currentHeight}px`;
 		reflow(tabContent);
 		[content, nextContent].forEach((c) => {
+			// istanbul ignore else @preserve
 			if (c) removeClass(c, "overflow-hidden");
 		});
 	}
@@ -3044,9 +3250,11 @@ const triggerTabHide = (self) => {
 		});
 	}, 1);
 	else {
+		// istanbul ignore else @preserve
 		if (nextContent) addClass(nextContent, showClass);
 		triggerTabShow(self);
 	}
+	// istanbul ignore else @preserve
 	if (tab) dispatchEvent(tab, hiddenTabEvent({ relatedTarget: element }));
 };
 /**
@@ -3057,12 +3265,14 @@ const triggerTabHide = (self) => {
 */
 const getActiveTab = (self) => {
 	const { nav } = self;
+	// istanbul ignore next @preserve
 	if (!isHTMLElement(nav)) return {
 		tab: null,
 		content: null
 	};
 	const activeTabs = getElementsByClassName(activeClass, nav);
 	let tab = null;
+	// istanbul ignore else @preserve
 	if (activeTabs.length === 1 && !dropdownMenuClasses.some((c) => hasClass(activeTabs[0].parentElement, c))) [tab] = activeTabs;
 	else if (activeTabs.length > 1) tab = activeTabs[activeTabs.length - 1];
 	const content = isHTMLElement(tab) ? getTargetElement(tab) : null;
@@ -3080,6 +3290,7 @@ const getActiveTab = (self) => {
 /** Selector matching any dropdown parent (`.dropdown`, `.dropup`, …). */
 const dropdownParentSelector = `.${dropdownMenuClasses.join(",.")}`;
 const getParentDropdown = (element) => {
+	// istanbul ignore next @preserve
 	if (!isHTMLElement(element)) return null;
 	const dropdown = closest(element, dropdownParentSelector);
 	return dropdown ? querySelector(`.${dropdownMenuClasses[0]}-toggle`, dropdown) : null;
@@ -3092,6 +3303,7 @@ const getParentDropdown = (element) => {
 const tabClickHandler = (e) => {
 	const element = closest(e.target, tabSelector) || e.currentTarget;
 	const self = element && getTabInstance(element);
+	// istanbul ignore if @preserve
 	if (!self) return;
 	e.preventDefault();
 	self.show();
@@ -3106,6 +3318,7 @@ var Tab = class extends BaseComponent {
 		super(target);
 		const { element } = this;
 		const content = getTargetElement(element);
+		// istanbul ignore else @preserve
 		if (!content) return;
 		const nav = closest(element, ".nav");
 		const container = closest(content, ".tab-content");
@@ -3117,6 +3330,7 @@ var Tab = class extends BaseComponent {
 		if (nav && !tab) {
 			const firstTab = querySelector(tabSelector, nav);
 			const firstTabContent = firstTab && getTargetElement(firstTab);
+			// istanbul ignore else @preserve
 			if (firstTabContent) {
 				addClass(firstTab, activeClass);
 				addClass(firstTabContent, showClass);
@@ -3135,24 +3349,30 @@ var Tab = class extends BaseComponent {
 	/** Shows the tab to the user. */
 	show() {
 		const { element, content: nextContent, nav, dropdown } = this;
+		// istanbul ignore else @preserve
 		if (nav && Timer.get(nav) || hasClass(element, "active")) return;
 		const { tab, content } = getActiveTab(this);
+		// istanbul ignore else @preserve
 		if (nav && tab) tabPrivate.set(nav, {
 			tab,
 			content,
 			currentHeight: 0,
 			nextHeight: 0
 		});
+		// istanbul ignore if @preserve
 		if (!isHTMLElement(tab)) return;
 		const hideEvent = hideTabEvent({ relatedTarget: element });
 		dispatchEvent(tab, hideEvent);
+		// istanbul ignore else @preserve
 		if (hideEvent.defaultPrevented) return;
 		addClass(element, activeClass);
 		setAttribute(element, ariaSelected, "true");
 		const activeDropdown = isHTMLElement(tab) && getParentDropdown(tab);
 		if (activeDropdown && hasClass(activeDropdown, "active")) removeClass(activeDropdown, activeClass);
+		// istanbul ignore else @preserve
 		if (nav) {
 			const toggleTab = () => {
+				// istanbul ignore else @preserve
 				if (tab) {
 					removeClass(tab, activeClass);
 					setAttribute(tab, ariaSelected, "false");
@@ -3162,6 +3382,7 @@ var Tab = class extends BaseComponent {
 			if (content && (hasClass(content, "fade") || nextContent && hasClass(nextContent, "fade"))) Timer.set(nav, toggleTab, 1);
 			else toggleTab();
 		}
+		// istanbul ignore else @preserve
 		if (content) {
 			removeClass(content, showClass);
 			if (hasClass(content, "fade")) emulateTransitionEnd(content, () => triggerTabHide(this));
@@ -3180,6 +3401,7 @@ var Tab = class extends BaseComponent {
 	dispose() {
 		const { element, nav } = this;
 		tabPrivate.delete(element);
+		// istanbul ignore else @preserve
 		if (nav) tabPrivate.delete(nav);
 		this._toggleEventListeners();
 		super.dispose();
@@ -3231,6 +3453,7 @@ const showToastComplete = (self) => {
 	removeClass(element, showingClass);
 	Timer.clear(element, showingClass);
 	dispatchEvent(element, shownToastEvent());
+	// istanbul ignore else @preserve
 	if (options.autohide) Timer.set(element, () => self.hide(), options.delay, toastString);
 };
 /**
@@ -3283,8 +3506,11 @@ const showToast = (self) => {
 function toastClickHandler(e) {
 	const element = getTargetElement(this);
 	const self = element && getToastInstance(element);
+	// istanbul ignore if @preserve
 	if (isDisabled(this)) return;
+	// istanbul ignore if @preserve
 	if (!self) return;
+	// istanbul ignore else @preserve
 	if (this.tagName === "A") e.preventDefault();
 	self.relatedTarget = this;
 	self.show();
@@ -3299,6 +3525,7 @@ const interactiveToastHandler = (e) => {
 	const element = e.target;
 	const self = getToastInstance(element);
 	const { type, relatedTarget } = e;
+	// istanbul ignore if @preserve: a solid filter is required
 	if (!self || element === relatedTarget || element.contains(relatedTarget)) return;
 	if ([mouseenterEvent, focusinEvent].includes(type)) Timer.clear(element, toastString);
 	else Timer.set(element, () => self.hide(), self.options.delay, toastString);
@@ -3342,6 +3569,7 @@ var Toast = class extends BaseComponent {
 	/** Shows the toast. */
 	show = () => {
 		const { element, isShown } = this;
+		// istanbul ignore if @preserve
 		if (!element || isShown) return;
 		const showEvent = showToastEvent();
 		dispatchEvent(element, showEvent);
@@ -3350,6 +3578,7 @@ var Toast = class extends BaseComponent {
 	/** Hides the toast. */
 	hide = () => {
 		const { element, isShown } = this;
+		// istanbul ignore if @preserve
 		if (!element || !isShown) return;
 		const hideEvent = hideToastEvent();
 		dispatchEvent(element, hideEvent);
@@ -3363,13 +3592,16 @@ var Toast = class extends BaseComponent {
 	_toggleEventListeners = (add) => {
 		const action = add ? addListener : removeListener;
 		const { element, triggers, dismiss, options, hide } = this;
+		// istanbul ignore else @preserve
 		if (dismiss) action(dismiss, mouseclickEvent, hide);
+		// istanbul ignore else @preserve
 		if (options.autohide) [
 			focusinEvent,
 			focusoutEvent,
 			mouseenterEvent,
 			mouseleaveEvent
 		].forEach((e) => action(element, e, interactiveToastHandler));
+		// istanbul ignore else @preserve
 		if (triggers.length) triggers.forEach((btn) => {
 			action(btn, mouseclickEvent, toastClickHandler);
 		});
@@ -3407,6 +3639,7 @@ const componentsList = /* @__PURE__ */ new Map();
 */
 const initComponentDataAPI = (callback, collection) => {
 	Array.from(collection).forEach((x) => {
+		// istanbul ignore next @preserve
 		try {
 			callback(x);
 		} catch {}

@@ -35,7 +35,7 @@ import { TRANSITION_BUFFER_MS } from "~/util/constants";
 import getTriggers from "~/util/getTriggers";
 import clearTimers from "~/util/clearTimers";
 import safeQuerySelector from "~/util/safeQuery";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import type { CollapseEvent, CollapseOptions } from "~/interface/collapse";
 import isDisabled from "~/util/isDisabled";
 

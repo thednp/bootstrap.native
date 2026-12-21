@@ -31,7 +31,7 @@ import getTargetElement from "~/util/getTargetElement";
 import getTriggers from "~/util/getTriggers";
 import clearTimers from "~/util/clearTimers";
 import isDisabled from "~/util/isDisabled";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import { ToastEvent, ToastOptions } from "~/interface/toast";
 
 // TOAST PRIVATE GC

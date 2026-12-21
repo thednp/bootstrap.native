@@ -22,7 +22,7 @@ import alertComponent from "~/strings/alertComponent";
 import isDisabled from "~/util/isDisabled";
 import type { AlertEvent } from "~/interface/alert";
 
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 
 // ALERT PRIVATE GC
 // ================

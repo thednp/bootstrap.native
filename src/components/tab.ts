@@ -32,7 +32,7 @@ import tabString from "~/strings/tabString";
 import tabComponent from "~/strings/tabComponent";
 import getTargetElement from "~/util/getTargetElement";
 import { MIN_DELAY_MS, TAB_HEIGHT_ANIMATION_MS } from "~/util/constants";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import type { /* TabOptions, */ TabEvent } from "~/interface/tab";
 
 // TAB PRIVATE GC

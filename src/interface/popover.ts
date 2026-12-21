@@ -1,5 +1,5 @@
 import { OriginalEvent } from "@thednp/shorty";
-import { TooltipOptions } from "./tooltip";
+import { TooltipOptions } from "./tooltip.ts";
 
 export interface PopoverOptions extends TooltipOptions {
   title: string | HTMLElement;

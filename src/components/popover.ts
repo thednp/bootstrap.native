@@ -10,7 +10,7 @@ import getTipTemplate from "~/util/getTipTemplate";
 import { TRANSITION_BUFFER_MS } from "~/util/constants";
 import styleTip from "~/util/styleTip";
 import tooltipDefaults from "~/util/tooltipDefaults";
-import Tooltip from "./tooltip";
+import Tooltip from "./tooltip.ts";
 
 import type { PopoverOptions /* , PopoverEvent */ } from "~/interface/popover";
 

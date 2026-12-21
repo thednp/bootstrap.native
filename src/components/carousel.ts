@@ -47,7 +47,7 @@ import carouselComponent from "~/strings/carouselComponent";
 import getTargetElement from "~/util/getTargetElement";
 import clearTimers from "~/util/clearTimers";
 import isDisabled from "~/util/isDisabled";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import type { CarouselEvent, CarouselOptions } from "~/interface/carousel";
 
 type CarouselEventProperties = {

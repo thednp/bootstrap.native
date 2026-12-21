@@ -43,7 +43,7 @@ import dropdownComponent from "~/strings/dropdownComponent";
 import dropdownMenuClass from "~/strings/dropdownMenuClass";
 import isEmptyAnchor from "~/util/isEmptyAnchor";
 import isDisabled from "~/util/isDisabled";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import type { DropdownEvent, DropdownOptions } from "~/interface/dropdown";
 
 // DROPDOWN PRIVATE GC

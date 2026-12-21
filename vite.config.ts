@@ -1,147 +1,56 @@
-import type { PackUserConfig, Rolldown, UserConfig } from "vite-plus/pack";
 import { resolve } from "node:path";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 import pkg from "./package.json" with { type: "JSON" };
 
-const components = [
-  "alert",
-  "button",
-  "carousel",
-  "collapse",
-  "dropdown",
-  "modal",
-  "offcanvas",
-  "popover",
-  "scrollspy",
-  "tab",
-  "toast",
-  "tooltip",
-];
+const NAME = "BSN";
 
 const year = new Date().getFullYear();
-const miniBanner = `/*! Bootstrap Native $package v${pkg.version} | ${pkg.author} © ${year} | ${pkg.license}-License */`;
-const stripCoverageComments: Rolldown.Plugin = {
-  name: "strip-coverage-comments",
-  renderChunk(code) {
-    const stripped = code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (comment) => {
-      if (!/(?:istanbul|c8)\s+ignore|__coverage__|\bcov_[a-z0-9_]+\b/i.test(comment)) {
-        return comment;
-      }
-      return comment.replace(/[^\r\n]/g, " ");
-    });
+const miniBanner = `/*! BSN $package v${pkg.version} | ${pkg.author} © ${year} | ${pkg.license}-License */`;
 
+/**
+ * Removes only Istanbul coverage directives from library source before bundling.
+ * Build-time only: tests keep using the source-level directives. Narrow by design,
+ * preserves legal/JSDoc/annotation comments such as @__PURE__ and @vite-ignore.
+ * (Copied from shorty/vite.config.ts — replaces vite-plugin-strip-comments.)
+ */
+const stripCoverageDirectives = () => ({
+  name: "strip-coverage-directives",
+  transform(code: string, id: string) {
+    if (!id.endsWith("src/index.ts") || !id.includes("/src/")) return null;
     return {
-      code: stripped,
+      code: code
+        .replace(/\/\* istanbul ignore[\s\S]*?\*\//g, "")
+        .replace(/\/\/ istanbul ignore[^\r\n]*/g, ""),
       map: null,
     };
   },
-};
-
-const baseConfig: UserConfig = {
-  target: "esnext",
-  // package.json exports are maintained manually (custom output dirs)
-  exports: false,
-  plugins: [stripCoverageComments],
-  format: "esm",
-  dts: {
-    sourcemap: true,
-    sideEffects: false,
-  },
-  sourcemap: true,
-  globalName: "BSN",
-};
-
-const packConfig: UserConfig[] = [
-  // BSN ESM
-  {
-    ...baseConfig,
-    clean: true,
-    platform: "neutral",
-    entry: {
-      index: "src/index.ts",
-    },
-    format: "esm" as UserConfig["format"],
-    outExtensions: () => ({ js: ".mjs", dts: ".d.mts" }),
-    deps: {
-      neverBundle: true,
-    },
-    outputOptions: {
-      dir: "dist",
-      codeSplitting: true,
-      // replaces vite-plugin-strip-comments `keep-jsdoc`
-      comments: true,
-    },
-  },
-
-  // BSN IIFE
-  {
-    ...baseConfig,
-    exports: false,
-    dts: false,
-    minify: true,
-    // neutral resolves bundled deps to their ESM entries (tree-shakable);
-    // `browser` pulls the deps' prebuilt UMDs with their inlined manifests
-    platform: "neutral",
-    format: "iife",
-    globalName: "BSN",
-    deps: {
-      alwaysBundle: ["@thednp/shorty", "@thednp/event-listener", "@thednp/position-observer"],
-      onlyBundle: ["@thednp/shorty", "@thednp/event-listener", "@thednp/position-observer"],
-    },
-    banner: miniBanner.replace("$package", "IIFE"),
-    target: "esnext",
-    entry: {
-      index: "src/index.ts",
-    },
-    outputOptions: {
-      dir: "dist",
-      entryFileNames: "index.js",
-      codeSplitting: false,
-      // replaces vite-plugin-strip-comments `none`
-      comments: false,
-    },
-  },
-  ...components.map((name) => {
-    return {
-      ...baseConfig,
-      entry: {
-        [name]: `src/components/${name}.ts`,
-      },
-      deps: {
-        neverBundle: true,
-      },
-      format: "esm" as UserConfig["format"],
-      outputOptions: {
-        dir: "dist/components/" + name,
-        codeSplitting: true,
-      },
-    } as PackUserConfig;
-  }),
-];
+});
 
 export default defineConfig({
   staged: {
     "*": "vp check --fix",
   },
   fmt: {
-    ignorePatterns: ["dist/**", "docs/assets/js/**"],
+    ignorePatterns: ["dist/**", "coverage/**", "experiments/**", "docs/**"],
   },
   lint: {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
-    ignorePatterns: ["dist/**", "docs/assets/js/**", "test/**"],
+    ignorePatterns: ["dist/**", "coverage/**", "experiments/**", "docs/**"],
     options: { typeAware: true, typeCheck: true },
   },
   test: {
+    // Vitest v4 compatibility: preserve mock call history.
+    // https://viteplus.dev/guide/vitest-v5#remove-unneeded-compatibility-settings
+    clearMocks: false,
     css: true,
     globals: true,
     coverage: {
       provider: "istanbul",
       reporter: ["html", "text", "lcov"],
       enabled: true,
-      include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/util/init.ts"],
+      include: ["src/**/*"],
     },
     browser: {
       enabled: true,
@@ -151,14 +60,57 @@ export default defineConfig({
       headless: true,
     },
   },
-  build: {
-    minify: "oxc",
-  },
-  pack: packConfig,
   base: "./",
   resolve: {
     alias: {
       "~": resolve(__dirname, "src"),
     },
   },
+  pack: [
+    {
+      // IIFE (banner only on this format)
+      format: "iife",
+      banner: miniBanner.replace("$package", "IIFE"),
+      entry: resolve(__dirname, "src/index.ts"),
+      plugins: [stripCoverageDirectives()],
+      deps: {
+        alwaysBundle: ["@thednp/event-listener", "@thednp/position-observer", "@thednp/shorty"],
+      },
+      outputOptions: {
+        codeSplitting: false,
+        entryFileNames: "index.js",
+        comments: false,
+        globals: {
+          [pkg.name]: NAME,
+        },
+      },
+      platform: "browser",
+      target: "esnext",
+      sourcemap: true,
+      minify: true,
+      globalName: NAME,
+    },
+    // ESM
+    {
+      format: "esm",
+      platform: "neutral",
+      entry: resolve(__dirname, "src/index.ts"),
+      plugins: [stripCoverageDirectives()],
+      target: "esnext",
+      sourcemap: true,
+      dts: {
+        sourcemap: true,
+        sideEffects: false,
+      },
+      outExtensions: () => ({ js: ".mjs", dts: ".d.mts" }),
+      outputOptions: {
+        codeSplitting: false,
+        comments: { legal: true, annotation: true, jsdoc: true },
+        globals: {
+          [pkg.name]: NAME,
+        },
+      },
+    },
+    // No CJS build: packages are ESM-only (plus the IIFE browser bundle).
+  ],
 });

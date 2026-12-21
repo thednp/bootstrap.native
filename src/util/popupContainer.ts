@@ -1,6 +1,6 @@
 import { getDocumentBody, isNode } from "@thednp/shorty";
 
-import createHTMLElement from "./createHTMLElement";
+import createHTMLElement from "./createHTMLElement.ts";
 
 // the default container for Modal, Offcanvas, Popover and Tooltip
 const popupContainer = createHTMLElement({

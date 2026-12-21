@@ -53,7 +53,7 @@ import createTip from "~/util/createTip";
 import { appendPopup, hasPopup, removePopup } from "~/util/popupContainer";
 import getElementContainer from "~/util/getElementContainer";
 import tooltipDefaults from "~/util/tooltipDefaults";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import type { TooltipEvent, TooltipOptions } from "~/interface/tooltip";
 import type { PopoverEvent, PopoverOptions } from "~/interface/popover";
 

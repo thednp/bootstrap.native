@@ -54,7 +54,7 @@ import {
   toggleOverlayType,
 } from "~/util/backdrop";
 import isDisabled from "~/util/isDisabled";
-import BaseComponent from "./base-component";
+import BaseComponent from "./base-component.ts";
 import { OffcanvasEvent, OffcanvasOptions } from "~/interface/offcanvas";
 
 // OFFCANVAS PRIVATE GC

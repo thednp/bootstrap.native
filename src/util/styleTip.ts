@@ -12,10 +12,10 @@ import {
   toLowerCase,
 } from "@thednp/shorty";
 
-import tipClassPositions from "./tipClassPositions";
-import Tooltip from "../components/tooltip";
-import type { TooltipEvent } from "../interface/tooltip";
-import type { PopoverEvent } from "../interface/popover";
+import tipClassPositions from "./tipClassPositions.ts";
+import Tooltip from "../components/tooltip.ts";
+import type { TooltipEvent } from "../interface/tooltip.ts";
+import type { PopoverEvent } from "../interface/popover.ts";
 
 const tipClassesRegex = /\b(top|bottom|start|end)+/;
 const horizontals = ["left", "right"];

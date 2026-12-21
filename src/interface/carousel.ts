@@ -1,5 +1,5 @@
 import { OriginalEvent } from "@thednp/shorty";
-import { BaseOptions } from "./baseComponent";
+import { BaseOptions } from "./baseComponent.ts";
 
 export interface CarouselOptions extends BaseOptions {
   pause: boolean | "hover";
