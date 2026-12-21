@@ -26,11 +26,11 @@ jobs:
   test:
     permissions:
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Test on Node
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Sets up Vite+, the Node.js runtime, the package manager and the
       # dependency cache; `vp install` runs as part of the setup.
